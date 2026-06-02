@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Command Center — Tebby</title>
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1d9e75">
+<meta name="mobile-web-app-capable" content="yes">
+
+<!-- iOS Safari PWA -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cmd Center">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi" crossorigin="anonymous"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#fff;--bg2:#f8f7f5;--bg3:#f1efe8;
+  --b:rgba(0,0,0,.09);--bm:rgba(0,0,0,.16);
+  --t:#2c2c2a;--t2:#5f5e5a;--t3:#88877f;
+  --teal:#1d9e75;--teal-l:#e1f5ee;--teal-d:#0f6e56;
+  --blue:#185fa5;--blue-l:#e6f1fb;--blue-d:#0c447c;
+  --amber:#ba7517;--amber-l:#faeeda;--amber-d:#854f0b;
+  --coral:#993c1d;--coral-l:#faece7;
+  --purple:#534ab7;--purple-l:#eeedfe;
+  --green:#3b6d11;--green-l:#eaf3de;--green-d:#27500a;
+  --pink:#993556;--pink-l:#fbeaf0;
+  --r:8px;--rl:12px;--rxl:16px;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;background:var(--bg3);color:var(--t);font-size:13px;line-height:1.5;min-height:100vh;
+  padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));}
+
+/* HEADER */
+.hdr{background:var(--bg);border:0.5px solid var(--bm);border-radius:var(--rxl);padding:12px 18px;display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.hdr-brand{display:flex;align-items:center;gap:10px}
+.avatar{width:30px;height:30px;border-radius:50%;background:var(--teal-l);color:var(--teal-d);display:flex;align-items:center;justify-content:center;font-weight:500;font-size:12px}
+.hdr h1{font-size:14px;font-weight:500}
+.sub{font-size:11px;color:var(--t3);margin-top:1px}
+.clock{font-size:20px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:-.5px;text-align:right}
+.datelbl{font-size:11px;color:var(--t3);margin-top:1px;text-align:right}
+
+/* TABS */
+.tabs{background:var(--bg);border:0.5px solid var(--bm);border-radius:var(--rl);padding:4px;display:flex;gap:3px;margin-bottom:8px}
+.tab{flex:1;padding:6px 10px;border:none;border-radius:var(--r);background:none;font-size:12px;font-weight:500;color:var(--t3);cursor:pointer;font-family:inherit;transition:all .15s;white-space:nowrap}
+.tab:hover{color:var(--t2);background:var(--bg2)}
+.tab.on{background:var(--bg3);color:var(--t)}
+.pane{display:none}.pane.on{display:block}
+
+/* STATUS BAR */
+.sbar{display:flex;gap:5px;margin-bottom:8px;flex-wrap:wrap}
+.spill{background:var(--bg);border:0.5px solid var(--bm);border-radius:100px;padding:4px 10px;font-size:11px;color:var(--t2);display:flex;align-items:center;gap:4px}
+.sdot{width:5px;height:5px;border-radius:50%}
+
+/* GRID LAYOUTS */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.g5{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.span2{grid-column:span 2}
+
+/* PANEL */
+.panel{background:var(--bg);border:0.5px solid var(--bm);border-radius:var(--rxl);padding:16px 18px;display:flex;flex-direction:column}
+.ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;padding-bottom:9px;border-bottom:0.5px solid var(--b)}
+.ptitle{font-size:10px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--t3)}
+.pact{font-size:11px;color:var(--teal);cursor:pointer;border:none;background:none;padding:3px 7px;border-radius:6px;font-family:inherit;transition:background .15s}
+.pact:hover{background:var(--teal-l)}
+
+/* DAILY INSPIRATION CARD */
+.inspire-card{background:var(--bg);border:0.5px solid var(--bm);border-radius:var(--rxl);padding:14px 18px;margin-bottom:8px;display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:16px}
+.inspire-section{padding-right:16px;border-right:0.5px solid var(--b)}
+.inspire-section:last-child{border-right:none;padding-right:0}
+.inspire-label{font-size:9px;font-weight:500;text-transform:uppercase;letter-spacing:.08em;color:var(--t3);margin-bottom:6px}
+.inspire-text{font-size:12px;color:var(--t);line-height:1.6;font-style:italic}
+.inspire-attr{font-size:10px;color:var(--t3);margin-top:4px;font-style:normal}
+.riddle-ans{font-size:11px;color:var(--teal);cursor:pointer;margin-top:6px;border:none;background:none;padding:0;font-family:inherit}
+.riddle-answer{font-size:11px;color:var(--t2);margin-top:4px;display:none}
+
+/* METRICS */
+.mcards{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:12px}
+.mc{background:var(--bg2);border-radius:var(--r);padding:9px 11px}
+.mlbl{font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
+.mval{font-size:18px;font-weight:500;letter-spacing:-.3px}
+.mbadge{display:inline-flex;align-items:center;margin-top:3px;font-size:10px;padding:2px 6px;border-radius:100px}
+.up{background:var(--teal-l);color:var(--teal-d)}.dn{background:var(--coral-l);color:var(--coral)}.neu{background:var(--bg3);color:var(--t3)}
+.ch{position:relative}
+
+/* PROGRESS */
+.gi{margin-bottom:13px}.gi:last-child{margin-bottom:0}
+.grow{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+.gnm{font-size:12px}.gvl{font-size:10px;color:var(--t3)}
+.tr{height:4px;background:var(--bg3);border-radius:2px;overflow:hidden}
+.fl{height:100%;border-radius:2px;transition:width .5s cubic-bezier(.4,0,.2,1)}
+.fl-teal{background:var(--teal)}.fl-blue{background:var(--blue)}.fl-amber{background:var(--amber)}
+.fl-coral{background:var(--coral)}.fl-purple{background:var(--purple)}.fl-green{background:var(--green)}.fl-pink{background:var(--pink)}
+.gpct{font-size:10px;color:var(--t3);text-align:right;margin-top:2px}
+
+/* FIN SUMMARY */
+.fsumm{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:14px}
+.fc{background:var(--bg2);border-radius:var(--r);padding:9px 11px}
+.flbl{font-size:10px;color:var(--t3);margin-bottom:2px}
+.fval{font-size:15px;font-weight:500}
+
+/* LIST ITEMS */
+.li{display:flex;align-items:center;gap:7px;padding:6px 0;border-bottom:0.5px solid var(--b)}
+.li:last-child{border-bottom:none}
+.ldot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.lname{flex:1;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ltag{font-size:10px;padding:2px 6px;border-radius:100px;background:var(--bg2);color:var(--t2);flex-shrink:0}
+.lamt{font-size:12px;font-weight:500;flex-shrink:0;min-width:54px;text-align:right}
+.lbar{width:60px;flex-shrink:0}
+.lbtr{height:3px;background:var(--bg3);border-radius:2px;overflow:hidden}
+.lbfl{height:100%;border-radius:2px}
+.lpct{font-size:10px;color:var(--t3);width:26px;text-align:right;flex-shrink:0}
+.lact{background:none;border:none;cursor:pointer;font-family:inherit;padding:0 3px;line-height:1;transition:color .15s;font-size:12px;flex-shrink:0}
+.ledit{color:var(--t3)}.ledit:hover{color:var(--blue)}
+.ldel{color:var(--b)}.ldel:hover{color:var(--coral)}
+.addbtn{display:flex;align-items:center;gap:5px;margin-top:7px;font-size:11px;color:var(--t3);cursor:pointer;background:none;border:none;padding:3px 0;font-family:inherit;width:100%;text-align:left;transition:color .15s}
+.addbtn:hover{color:var(--teal)}
+.empty{font-size:11px;color:var(--t3);padding:6px 0}
+
+/* EXPENSE CATEGORIES */
+.ecbadge{font-size:10px;padding:2px 7px;border-radius:100px;flex-shrink:0;white-space:nowrap}
+.c-housing{background:#e6f1fb;color:#0c447c}.c-food{background:#faeeda;color:#854f0b}
+.c-subs{background:#eeedfe;color:#3c3489}.c-clothes{background:#fbeaf0;color:#72243e}
+.c-transport{background:#e1f5ee;color:#0f6e56}.c-health{background:#eaf3de;color:#27500a}
+.c-entertain{background:#faece7;color:#712b13}.c-other{background:#f1efe8;color:#5f5e5a}
+
+/* DONUT LEGEND */
+.dleg{display:flex;flex-wrap:wrap;gap:5px 10px;margin-top:6px}
+.dli{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--t2)}
+.dsq{width:7px;height:7px;border-radius:2px;flex-shrink:0}
+
+/* PF SUMMARY */
+.pfsum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.pfstat{background:var(--bg);border:0.5px solid var(--bm);border-radius:var(--rxl);padding:13px 15px}
+.pfslbl{font-size:9px;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.pfsval{font-size:19px;font-weight:500;letter-spacing:-.4px}
+.pfssub{font-size:10px;margin-top:4px;padding:2px 6px;border-radius:100px;display:inline-block}
+
+/* PROJECT TRACKER */
+.ptsum{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.ptstage-pill{padding:5px 12px;border-radius:100px;font-size:11px;font-weight:500;border:0.5px solid var(--bm);background:var(--bg);color:var(--t2)}
+.proj-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pcard{background:var(--bg);border:0.5px solid var(--bm);border-radius:var(--rxl);padding:15px 16px}
+.pcard-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:6px}
+.pcard-name{font-size:13px;font-weight:500}
+.pcard-pri{font-size:10px;padding:2px 8px;border-radius:100px}
+.pri-high{background:var(--coral-l);color:var(--coral)}.pri-med{background:var(--amber-l);color:var(--amber)}.pri-low{background:var(--teal-l);color:var(--teal-d)}
+.pcard-desc{font-size:11px;color:var(--t3);margin-bottom:12px;min-height:16px}
+.pipeline{display:flex;align-items:center;margin-bottom:10px}
+.pip-node{display:flex;flex-direction:column;align-items:center;flex:1}
+.pip-dot{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--bm);background:var(--bg);transition:all .2s;position:relative;z-index:1}
+.pip-dot.done{background:var(--teal);border-color:var(--teal)}
+.pip-dot.cur{border-color:var(--blue);background:var(--blue);box-shadow:0 0 0 3px var(--blue-l)}
+.pip-label{font-size:8px;color:var(--t3);margin-top:3px;white-space:nowrap;text-align:center}
+.pip-line{flex:1;height:1.5px;background:var(--b);margin-top:-9px}
+.pip-line.done{background:var(--teal)}
+.pcard-foot{display:flex;align-items:center;justify-content:space-between}
+.pcard-date{font-size:10px;color:var(--t3)}
+.pcard-acts{display:flex;gap:4px}
+.pcard-btn{font-size:11px;padding:3px 8px;border-radius:6px;cursor:pointer;border:0.5px solid var(--bm);background:var(--bg);color:var(--t2);font-family:inherit;transition:all .15s}
+.pcard-btn:hover{background:var(--bg2)}
+.pcard-btn.danger:hover{background:var(--coral-l);color:var(--coral);border-color:var(--coral)}
+.pstage-badge{font-size:10px;padding:2px 8px;border-radius:100px;display:inline-block;margin-bottom:8px}
+
+/* NUTRITION */
+.nutsum{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:10px}
+.nustat{background:var(--bg);border:0.5px solid var(--bm);border-radius:var(--rxl);padding:12px 14px}
+.nulbl{font-size:9px;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.nuval{font-size:17px;font-weight:500;letter-spacing:-.3px}
+.nusub{font-size:10px;color:var(--t3);margin-top:2px}
+.nubar{height:3px;background:var(--bg3);border-radius:2px;overflow:hidden;margin-top:5px}
+.nubfl{height:100%;border-radius:2px;transition:width .5s}
+
+.meal-item{padding:7px 0;border-bottom:0.5px solid var(--b)}
+.meal-item:last-child{border-bottom:none}
+.meal-row1{display:flex;align-items:center;gap:8px;margin-bottom:3px}
+.meal-type{font-size:10px;padding:2px 6px;border-radius:100px;flex-shrink:0}
+.mt-breakfast{background:#faeeda;color:#854f0b}.mt-lunch{background:#e6f1fb;color:#0c447c}
+.mt-dinner{background:#eeedfe;color:#3c3489}.mt-snack{background:#e1f5ee;color:#0f6e56}
+.meal-name{flex:1;font-size:12px;font-weight:500}
+.meal-cal{font-size:12px;font-weight:500;color:var(--t)}
+.meal-macros{display:flex;gap:10px;padding-left:2px}
+.macro-pill{font-size:10px;color:var(--t3)}
+.macro-val{font-weight:500;color:var(--t2)}
+
+.wo-item{padding:9px 0;border-bottom:0.5px solid var(--b)}
+.wo-item:last-child{border-bottom:none}
+.wo-row1{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.wo-area{font-size:10px;padding:2px 7px;border-radius:100px;flex-shrink:0}
+.wa-chest{background:#e6f1fb;color:#0c447c}.wa-back{background:#eeedfe;color:#3c3489}
+.wa-legs{background:#faeeda;color:#854f0b}.wa-shoulders{background:#e1f5ee;color:#0f6e56}
+.wa-arms{background:#fbeaf0;color:#72243e}.wa-core{background:#faece7;color:#712b13}
+.wa-cardio{background:#eaf3de;color:#27500a}.wa-full{background:#f1efe8;color:#5f5e5a}
+.wo-name{flex:1;font-size:12px;font-weight:500}
+.wo-date{font-size:10px;color:var(--t3);flex-shrink:0}
+.wo-exercises{display:flex;flex-wrap:wrap;gap:5px;margin-left:2px}
+.wo-ex{font-size:10px;background:var(--bg2);padding:2px 7px;border-radius:100px;color:var(--t2)}
+
+/* EX BUILDER in modal */
+.ex-list{margin-top:8px}
+.ex-row{display:grid;grid-template-columns:1fr 48px 48px 56px 28px;gap:5px;align-items:center;margin-bottom:5px}
+.ex-row input{width:100%;padding:5px 7px;border:0.5px solid var(--bm);border-radius:6px;font-size:11px;color:var(--t);background:var(--bg);font-family:inherit;outline:none}
+.ex-row input:focus{border-color:var(--teal)}
+.ex-hdrs{display:grid;grid-template-columns:1fr 48px 48px 56px 28px;gap:5px;margin-bottom:4px}
+.ex-hdr{font-size:9px;text-transform:uppercase;letter-spacing:.06em;color:var(--t3)}
+
+/* MODAL */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;z-index:200;opacity:0;pointer-events:none;transition:opacity .15s}
+.ov.on{opacity:1;pointer-events:all}
+.modal{background:var(--bg);border-radius:var(--rxl);padding:20px 22px;width:400px;max-width:95vw;border:0.5px solid var(--bm);transform:translateY(8px);transition:transform .15s;max-height:90vh;overflow-y:auto}
+.ov.on .modal{transform:translateY(0)}
+.modal h3{font-size:14px;font-weight:500;margin-bottom:14px}
+.fld{margin-bottom:9px}
+.fld label{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--t3);margin-bottom:3px}
+.fld input,.fld select,.fld textarea{width:100%;padding:6px 9px;border:0.5px solid var(--bm);border-radius:var(--r);font-size:12px;color:var(--t);background:var(--bg);font-family:inherit;outline:none;transition:border-color .15s}
+.fld input:focus,.fld select:focus,.fld textarea:focus{border-color:var(--teal)}
+.fld textarea{resize:vertical;min-height:56px}
+.fr{display:flex;gap:7px}.fr .fld{flex:1;margin-bottom:0}
+.macts{display:flex;gap:7px;justify-content:flex-end;margin-top:14px}
+.btn{padding:6px 14px;border-radius:var(--r);font-size:12px;cursor:pointer;border:0.5px solid var(--bm);background:var(--bg);color:var(--t);font-family:inherit;transition:background .12s}
+.btn:hover{background:var(--bg2)}
+.btnp{background:var(--teal);color:#fff;border-color:var(--teal)}
+.btnp:hover{background:var(--teal-d)}
+.btns{background:var(--blue);color:#fff;border-color:var(--blue);font-size:11px;padding:4px 10px}
+.btns:hover{background:var(--blue-d)}
+.finsec{background:var(--bg2);border-radius:var(--r);padding:9px 11px;margin-bottom:7px}
+.finsec-lbl{font-size:11px;font-weight:500;margin-bottom:7px;color:var(--t2)}
+
+/* GAS TRACKER */
+.gas-sum{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:10px}
+.gas-stat{background:var(--bg);border:0.5px solid var(--bm);border-radius:var(--rxl);padding:12px 14px}
+.gas-slbl{font-size:9px;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.gas-sval{font-size:19px;font-weight:500;letter-spacing:-.4px}
+.gas-ssub{font-size:10px;color:var(--t3);margin-top:2px}
+.refuel-item{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:0.5px solid var(--b)}
+.refuel-item:last-child{border-bottom:none}
+.refuel-date{font-size:11px;color:var(--t3);flex-shrink:0;width:72px}
+.refuel-miles{font-size:12px;font-weight:500;flex-shrink:0;width:64px}
+.refuel-gal{font-size:11px;color:var(--t2);flex-shrink:0;width:54px}
+.refuel-mpg{font-size:11px;padding:2px 7px;border-radius:100px;flex-shrink:0}
+.refuel-cost{font-size:13px;font-weight:500;color:var(--coral);flex-shrink:0;width:58px;text-align:right}
+.refuel-ppg{font-size:10px;color:var(--t3);flex-shrink:0;width:52px;text-align:right}
+.odo-bar{background:var(--bg);border:0.5px solid var(--bm);border-radius:var(--rxl);padding:12px 18px;margin-bottom:10px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.odo-field{display:flex;align-items:center;gap:8px}
+.odo-field label{font-size:11px;color:var(--t3)}
+.odo-field input{padding:5px 9px;border:0.5px solid var(--bm);border-radius:var(--r);font-size:12px;color:var(--t);background:var(--bg);font-family:inherit;outline:none;width:120px}
+.odo-field input:focus{border-color:var(--teal)}
+.odo-val{font-size:13px;font-weight:500}
+
+/* STAGE SELECTOR in modal */
+.stage-sel{display:flex;gap:4px;flex-wrap:wrap}
+.stage-opt{padding:4px 10px;border:0.5px solid var(--bm);border-radius:100px;font-size:11px;cursor:pointer;background:var(--bg);color:var(--t2);font-family:inherit;transition:all .15s}
+.stage-opt.on{border-color:var(--blue);background:var(--blue-l);color:var(--blue-d)}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="hdr">
+  <div class="hdr-brand">
+    <div class="avatar">T</div>
+    <div><h1>Command Center</h1><p class="sub" id="greeting">…</p></div>
+  </div>
+  <div><div class="clock" id="clock">--:--:--</div><div class="datelbl" id="dlbl"></div></div>
+</header>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab on"  onclick="switchTab('dash')">Dashboard</button>
+  <button class="tab"     onclick="switchTab('pf')">Personal Finance</button>
+  <button class="tab"     onclick="switchTab('tracker')">Project Tracker</button>
+  <button class="tab"     onclick="switchTab('nut')">Nutrition</button>
+  <button class="tab"     onclick="switchTab('gas')">Gas Tracker</button>
+</div>
+
+<!-- ══ DASHBOARD ══ -->
+<div class="pane on" id="pane-dash">
+  <div class="sbar">
+    <div class="spill"><div class="sdot" style="background:var(--teal)"></div><span id="s-habits">—</span></div>
+    <div class="spill"><div class="sdot" style="background:var(--blue)"></div><span id="s-proj">—</span></div>
+    <div class="spill"><div class="sdot" style="background:var(--amber)"></div><span id="s-mrr">—</span></div>
+  </div>
+
+  <!-- Daily Inspiration -->
+  <div class="inspire-card">
+    <div class="inspire-section">
+      <div class="inspire-label">Today's Quote</div>
+      <div class="inspire-text" id="d-quote"></div>
+      <div class="inspire-attr" id="d-attr"></div>
+    </div>
+    <div class="inspire-section">
+      <div class="inspire-label">Dad Joke</div>
+      <div class="inspire-text" id="d-joke"></div>
+    </div>
+    <div class="inspire-section">
+      <div class="inspire-label">Riddle</div>
+      <div class="inspire-text" id="d-riddle"></div>
+      <button class="riddle-ans" onclick="toggleAnswer()">Reveal answer ↓</button>
+      <div class="riddle-answer" id="d-ans"></div>
+    </div>
+  </div>
+
+  <div class="g2">
+    <!-- Business Metrics -->
+    <div class="panel">
+      <div class="ph"><span class="ptitle">Business Metrics</span><button class="pact" onclick="openForm('metrics',-1)">Edit</button></div>
+      <div class="mcards" id="mcards"></div>
+      <div class="ch" style="height:88px"><canvas id="mrrC" role="img" aria-label="MRR trend">MRR trend</canvas></div>
+    </div>
+    <!-- Finance Goals -->
+    <div class="panel">
+      <div class="ph"><span class="ptitle">Finance & Goals</span><button class="pact" onclick="openForm('fingoals',-1)">Edit</button></div>
+      <div class="fsumm" id="fsumm"></div>
+      <div id="fgoals"></div>
+    </div>
+    <!-- Projects -->
+    <div class="panel">
+      <div class="ph"><span class="ptitle">Projects & Tasks</span><button class="pact" onclick="openForm('dashproj',-1)">+ Add</button></div>
+      <div id="dprojlist"></div>
+      <button class="addbtn" onclick="openForm('dashproj',-1)"><span style="font-size:14px;color:var(--teal)">+</span> New project</button>
+    </div>
+    <!-- Habits -->
+    <div class="panel">
+      <div class="ph"><span class="ptitle">Health & Habits</span><button class="pact" onclick="openForm('habit',-1)">+ Add</button></div>
+      <div id="hlist"></div>
+      <button class="addbtn" onclick="openForm('habit',-1)"><span style="font-size:14px;color:var(--teal)">+</span> New habit</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PERSONAL FINANCE ══ -->
+<div class="pane" id="pane-pf">
+  <div class="pfsum" id="pfsum"></div>
+  <div class="g3">
+    <!-- Income -->
+    <div class="panel">
+      <div class="ph"><span class="ptitle">Income</span><button class="pact" onclick="openForm('income',-1)">+ Add</button></div>
+      <div id="inclist"></div>
+      <button class="addbtn" onclick="openForm('income',-1)"><span style="font-size:14px;color:var(--teal)">+</span> Add income</button>
+    </div>
+    <!-- Expenses -->
+    <div class="panel">
+      <div class="ph"><span class="ptitle">Expenses</span><button class="pact" onclick="openForm('expense',-1)">+ Add</button></div>
+      <div style="position:relative;height:148px"><canvas id="expC" role="img" aria-label="Expense breakdown">Expenses</canvas></div>
+      <div class="dleg" id="expleg"></div>
+      <div style="margin-top:10px;padding-top:9px;border-top:0.5px solid var(--b)">
+        <div id="explist"></div>
+        <button class="addbtn" onclick="openForm('expense',-1)"><span style="font-size:14px;color:var(--teal)">+</span> Add expense</button>
+      </div>
+    </div>
+    <!-- Investments -->
+    <div class="panel">
+      <div class="ph"><span class="ptitle">Investments</span><button class="pact" onclick="openForm('investment',-1)">+ Add</button></div>
+      <div id="invlist"></div>
+      <div style="position:relative;height:72px;margin-top:10px;padding-top:9px;border-top:0.5px solid var(--b)">
+        <canvas id="invC" role="img" aria-label="Portfolio chart">Portfolio</canvas>
+      </div>
+      <button class="addbtn" onclick="openForm('investment',-1)"><span style="font-size:14px;color:var(--teal)">+</span> Add investment</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PROJECT TRACKER ══ -->
+<div class="pane" id="pane-tracker">
+  <div class="ptsum" id="ptsum"></div>
+  <div class="proj-cards" id="pcards"></div>
+  <button class="addbtn" style="margin-top:10px" onclick="openForm('tracker',-1)">
+    <span style="font-size:14px;color:var(--teal)">+</span> New project
+  </button>
+</div>
+
+<!-- ══ NUTRITION ══ -->
+<div class="pane" id="pane-nut">
+  <div class="nutsum" id="nutsum"></div>
+  <div class="g2">
+    <!-- Food Log -->
+    <div class="panel">
+      <div class="ph"><span class="ptitle">Food Log — Today</span><button class="pact" onclick="openForm('meal',-1)">+ Add meal</button></div>
+      <div id="meallist"></div>
+      <button class="addbtn" onclick="openForm('meal',-1)"><span style="font-size:14px;color:var(--teal)">+</span> Log meal</button>
+    </div>
+    <!-- Workouts -->
+    <div class="panel">
+      <div class="ph"><span class="ptitle">Workouts</span><button class="pact" onclick="openForm('workout',-1)">+ Log workout</button></div>
+      <div id="wolist"></div>
+      <button class="addbtn" onclick="openForm('workout',-1)"><span style="font-size:14px;color:var(--teal)">+</span> Log workout</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ GAS TRACKER ══ -->
+<div class="pane" id="pane-gas">
+  <!-- Odometer bar -->
+  <div class="odo-bar">
+    <div class="odo-field">
+      <label>Starting odometer (mi)</label>
+      <input type="number" id="odo-start-inp" placeholder="45000" oninput="saveOdo(this.value)">
+    </div>
+    <div style="height:20px;width:0.5px;background:var(--b)"></div>
+    <div><div style="font-size:10px;color:var(--t3);margin-bottom:2px">Current odometer</div><div class="odo-val" id="odo-current">—</div></div>
+    <div><div style="font-size:10px;color:var(--t3);margin-bottom:2px">Total miles tracked</div><div class="odo-val" id="odo-total">—</div></div>
+    <button class="pact" style="margin-left:auto" onclick="openForm('refuel',-1)">+ Log refuel</button>
+  </div>
+
+  <!-- Summary stats -->
+  <div class="gas-sum" id="gas-sum"></div>
+
+  <!-- Charts -->
+  <div class="g2" style="margin-bottom:10px">
+    <div class="panel">
+      <div class="ph"><span class="ptitle">Monthly Spend</span></div>
+      <div style="position:relative;height:160px"><canvas id="gasSpendC" role="img" aria-label="Monthly gas spend">Monthly gas spend chart</canvas></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><span class="ptitle">MPG per Fill-Up</span></div>
+      <div style="position:relative;height:160px"><canvas id="gasMpgC" role="img" aria-label="MPG per fill-up">MPG trend chart</canvas></div>
+    </div>
+  </div>
+
+  <!-- Refuel log -->
+  <div class="panel">
+    <div class="ph">
+      <span class="ptitle">Refuel Log</span>
+      <button class="pact" onclick="openForm('refuel',-1)">+ Log refuel</button>
+    </div>
+    <div style="display:grid;grid-template-columns:72px 64px 54px 1fr 58px 52px 60px;gap:6px;padding-bottom:6px;border-bottom:0.5px solid var(--b);margin-bottom:4px">
+      <span style="font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.06em">Date</span>
+      <span style="font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.06em">Miles</span>
+      <span style="font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.06em">Gallons</span>
+      <span style="font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.06em">MPG</span>
+      <span style="font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;text-align:right">Cost</span>
+      <span style="font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;text-align:right">$/gal</span>
+      <span></span>
+    </div>
+    <div id="refuel-log"></div>
+    <button class="addbtn" onclick="openForm('refuel',-1)"><span style="font-size:14px;color:var(--teal)">+</span> Log refuel</button>
+  </div>
+</div>
+
+<!-- ══ MODALS ══ -->
+
+<!-- METRICS -->
+<div class="ov" id="ov-metrics" onclick="bgClose(event,'metrics')">
+  <div class="modal"><h3 id="mh-metrics">Business Metrics</h3>
+    <div class="fld"><label>MRR ($)</label><input type="number" id="f-mrr"></div>
+    <div class="fr"><div class="fld"><label>Leads</label><input type="number" id="f-leads"></div><div class="fld"><label>Customers</label><input type="number" id="f-customers"></div></div>
+    <div class="fld"><label>MoM Growth (%)</label><input type="number" step="0.1" id="f-growth"></div>
+    <div class="macts"><button class="btn" onclick="closeModal('metrics')">Cancel</button><button class="btn btnp" onclick="saveForm('metrics')">Save</button></div>
+  </div>
+</div>
+
+<!-- FIN GOALS -->
+<div class="ov" id="ov-fingoals" onclick="bgClose(event,'fingoals')">
+  <div class="modal"><h3>Finance & Goals</h3>
+    <div class="fr"><div class="fld"><label>Net Worth ($)</label><input type="number" id="f-nw"></div><div class="fld"><label>Monthly Income ($)</label><input type="number" id="f-mi"></div></div>
+    <div id="fgoalform"></div>
+    <div class="macts"><button class="btn" onclick="closeModal('fingoals')">Cancel</button><button class="btn btnp" onclick="saveForm('fingoals')">Save</button></div>
+  </div>
+</div>
+
+<!-- DASHBOARD PROJECT -->
+<div class="ov" id="ov-dashproj" onclick="bgClose(event,'dashproj')">
+  <div class="modal"><h3 id="mh-dashproj">Add Project</h3>
+    <div class="fld"><label>Name</label><input type="text" id="f-dpname" placeholder="My Project"></div>
+    <div class="fr">
+      <div class="fld"><label>Progress (%)</label><input type="number" id="f-dppct" min="0" max="100" placeholder="0"></div>
+      <div class="fld"><label>Color</label><select id="f-dpcolor"><option value="teal">Teal</option><option value="blue">Blue</option><option value="amber">Amber</option><option value="coral">Coral</option><option value="purple">Purple</option><option value="green">Green</option></select></div>
+    </div>
+    <div class="macts"><button class="btn" onclick="closeModal('dashproj')">Cancel</button><button class="btn btnp" onclick="saveForm('dashproj')">Save</button></div>
+  </div>
+</div>
+
+<!-- HABIT -->
+<div class="ov" id="ov-habit" onclick="bgClose(event,'habit')">
+  <div class="modal"><h3 id="mh-habit">Add Habit</h3>
+    <div class="fld"><label>Habit name</label><input type="text" id="f-hname" placeholder="Morning workout"></div>
+    <div class="macts"><button class="btn" onclick="closeModal('habit')">Cancel</button><button class="btn btnp" onclick="saveForm('habit')">Save</button></div>
+  </div>
+</div>
+
+<!-- INCOME -->
+<div class="ov" id="ov-income" onclick="bgClose(event,'income')">
+  <div class="modal"><h3 id="mh-income">Add Income</h3>
+    <div class="fld"><label>Source name</label><input type="text" id="f-iname" placeholder="Freelance design"></div>
+    <div class="fr">
+      <div class="fld"><label>Monthly ($)</label><input type="number" id="f-iamt" placeholder="2000"></div>
+      <div class="fld"><label>Type</label><select id="f-itype"><option>Salary</option><option>Freelance</option><option>Business</option><option>Investment</option><option>Side hustle</option><option>Passive</option><option>Other</option></select></div>
+    </div>
+    <div class="fld"><label>Color</label><select id="f-icolor"><option value="teal">Teal</option><option value="blue">Blue</option><option value="amber">Amber</option><option value="purple">Purple</option><option value="green">Green</option><option value="pink">Pink</option></select></div>
+    <div class="macts"><button class="btn" onclick="closeModal('income')">Cancel</button><button class="btn btnp" onclick="saveForm('income')">Save</button></div>
+  </div>
+</div>
+
+<!-- EXPENSE -->
+<div class="ov" id="ov-expense" onclick="bgClose(event,'expense')">
+  <div class="modal"><h3 id="mh-expense">Add Expense</h3>
+    <div class="fld"><label>Name</label><input type="text" id="f-ename" placeholder="Netflix"></div>
+    <div class="fr">
+      <div class="fld"><label>Monthly ($)</label><input type="number" id="f-eamt" placeholder="15"></div>
+      <div class="fld"><label>Category</label><select id="f-ecat"><option value="housing">Housing</option><option value="food">Food</option><option value="subs">Subscriptions</option><option value="clothes">Clothes</option><option value="transport">Transport</option><option value="health">Health</option><option value="entertain">Entertainment</option><option value="other">Other</option></select></div>
+    </div>
+    <div class="macts"><button class="btn" onclick="closeModal('expense')">Cancel</button><button class="btn btnp" onclick="saveForm('expense')">Save</button></div>
+  </div>
+</div>
+
+<!-- INVESTMENT -->
+<div class="ov" id="ov-investment" onclick="bgClose(event,'investment')">
+  <div class="modal"><h3 id="mh-investment">Add Investment</h3>
+    <div class="fr"><div class="fld"><label>Ticker</label><input type="text" id="f-vticker" placeholder="BTC"></div><div class="fld"><label>Full name</label><input type="text" id="f-vname" placeholder="Bitcoin"></div></div>
+    <div class="fr"><div class="fld"><label>Current value ($)</label><input type="number" id="f-vval" placeholder="5000"></div><div class="fld"><label>Cost basis ($)</label><input type="number" id="f-vcost" placeholder="4000"></div></div>
+    <div class="fld"><label>Color</label><select id="f-vcolor"><option value="teal">Teal</option><option value="blue">Blue</option><option value="amber">Amber</option><option value="coral">Coral</option><option value="purple">Purple</option><option value="green">Green</option></select></div>
+    <div class="macts"><button class="btn" onclick="closeModal('investment')">Cancel</button><button class="btn btnp" onclick="saveForm('investment')">Save</button></div>
+  </div>
+</div>
+
+<!-- TRACKER PROJECT -->
+<div class="ov" id="ov-tracker" onclick="bgClose(event,'tracker')">
+  <div class="modal"><h3 id="mh-tracker">New Project</h3>
+    <div class="fld"><label>Project name</label><input type="text" id="f-tname" placeholder="SaaS MVP"></div>
+    <div class="fld"><label>Description</label><input type="text" id="f-tdesc" placeholder="Short description"></div>
+    <div class="fr">
+      <div class="fld"><label>Priority</label><select id="f-tpri"><option value="high">High</option><option value="med">Medium</option><option value="low">Low</option></select></div>
+      <div class="fld"><label>Target date</label><input type="date" id="f-tdate"></div>
+    </div>
+    <div class="fld"><label>Stage</label><div class="stage-sel" id="stage-sel"></div></div>
+    <div class="fld"><label>Notes</label><textarea id="f-tnotes" placeholder="Any notes…"></textarea></div>
+    <div class="macts"><button class="btn" onclick="closeModal('tracker')">Cancel</button><button class="btn btnp" onclick="saveForm('tracker')">Save</button></div>
+  </div>
+</div>
+
+<!-- MEAL -->
+<div class="ov" id="ov-meal" onclick="bgClose(event,'meal')">
+  <div class="modal"><h3 id="mh-meal">Log Meal</h3>
+    <div class="fr"><div class="fld"><label>Food name</label><input type="text" id="f-mname" placeholder="Chicken & rice"></div><div class="fld"><label>Meal type</label><select id="f-mtype"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option></select></div></div>
+    <div class="fr"><div class="fld"><label>Calories</label><input type="number" id="f-mcal" placeholder="450"></div><div class="fld"><label>Protein (g)</label><input type="number" id="f-mpro" placeholder="40"></div></div>
+    <div class="fr"><div class="fld"><label>Carbs (g)</label><input type="number" id="f-mcarb" placeholder="50"></div><div class="fld"><label>Fat (g)</label><input type="number" id="f-mfat" placeholder="12"></div></div>
+    <div class="fr"><div class="fld"><label>Sugar (g)</label><input type="number" id="f-msug" placeholder="5"></div><div class="fld"><label>Date</label><input type="date" id="f-mdate"></div></div>
+    <div class="macts"><button class="btn" onclick="closeModal('meal')">Cancel</button><button class="btn btnp" onclick="saveForm('meal')">Save</button></div>
+  </div>
+</div>
+
+<!-- WORKOUT -->
+<div class="ov" id="ov-workout" onclick="bgClose(event,'workout')">
+  <div class="modal" style="width:460px"><h3 id="mh-workout">Log Workout</h3>
+    <div class="fr">
+      <div class="fld"><label>Workout name</label><input type="text" id="f-wname" placeholder="Chest Day"></div>
+      <div class="fld"><label>Body area</label><select id="f-warea"><option value="chest">Chest</option><option value="back">Back</option><option value="legs">Legs</option><option value="shoulders">Shoulders</option><option value="arms">Arms</option><option value="core">Core</option><option value="cardio">Cardio</option><option value="full">Full Body</option></select></div>
+    </div>
+    <div class="fr"><div class="fld"><label>Date</label><input type="date" id="f-wdate"></div><div class="fld"><label>Notes</label><input type="text" id="f-wnotes" placeholder="Felt strong today"></div></div>
+    <div style="margin-top:8px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+        <span style="font-size:11px;font-weight:500;color:var(--t2)">Exercises</span>
+        <button class="btn btns" onclick="addExRow()">+ Add exercise</button>
+      </div>
+      <div class="ex-hdrs"><div class="ex-hdr">Exercise</div><div class="ex-hdr">Sets</div><div class="ex-hdr">Reps</div><div class="ex-hdr">Weight</div><div></div></div>
+      <div id="exrows"></div>
+    </div>
+    <div class="macts"><button class="btn" onclick="closeModal('workout')">Cancel</button><button class="btn btnp" onclick="saveForm('workout')">Save</button></div>
+  </div>
+</div>
+
+<!-- REFUEL -->
+<div class="ov" id="ov-refuel" onclick="bgClose(event,'refuel')">
+  <div class="modal"><h3 id="mh-refuel">Log Refuel</h3>
+    <div class="fr">
+      <div class="fld"><label>Date</label><input type="date" id="f-rdate"></div>
+      <div class="fld"><label>Gallons pumped</label><input type="number" id="f-rgal" step="0.001" placeholder="12.5"></div>
+    </div>
+    <div class="fr">
+      <div class="fld"><label>Total cost ($)</label><input type="number" id="f-rcost" step="0.01" placeholder="48.75"></div>
+      <div class="fld"><label>Miles driven since last fill</label><input type="number" id="f-rmiles" step="0.1" placeholder="310"></div>
+    </div>
+    <div id="refuel-preview" style="margin-top:8px;padding:8px 10px;background:var(--bg2);border-radius:var(--r);font-size:11px;color:var(--t2);display:none"></div>
+    <div class="macts"><button class="btn" onclick="closeModal('refuel')">Cancel</button><button class="btn btnp" onclick="saveForm('refuel')">Save</button></div>
+  </div>
+</div>
+
+<!-- NUT TARGETS -->
+<div class="ov" id="ov-nuttar" onclick="bgClose(event,'nuttar')">
+  <div class="modal"><h3>Daily Nutrition Targets</h3>
+    <div class="fr"><div class="fld"><label>Calories</label><input type="number" id="f-tcal" placeholder="2200"></div><div class="fld"><label>Protein (g)</label><input type="number" id="f-tpro" placeholder="150"></div></div>
+    <div class="fr"><div class="fld"><label>Carbs (g)</label><input type="number" id="f-tcarb" placeholder="250"></div><div class="fld"><label>Fat (g)</label><input type="number" id="f-tfat" placeholder="70"></div></div>
+    <div class="fld"><label>Sugar (g)</label><input type="number" id="f-tsug" placeholder="40"></div>
+    <div class="macts"><button class="btn" onclick="closeModal('nuttar')">Cancel</button><button class="btn btnp" onclick="saveForm('nuttar')">Save</button></div>
+  </div>
+</div>
+
+<script>
+/* ══ CONSTANTS ══════════════════════════════════════ */
+const CM = {
+  teal:{h:'#1d9e75',l:'#e1f5ee',d:'#0f6e56'},
+  blue:{h:'#185fa5',l:'#e6f1fb',d:'#0c447c'},
+  amber:{h:'#ba7517',l:'#faeeda',d:'#854f0b'},
+  coral:{h:'#993c1d',l:'#faece7',d:'#712b13'},
+  purple:{h:'#534ab7',l:'#eeedfe',d:'#3c3489'},
+  green:{h:'#3b6d11',l:'#eaf3de',d:'#27500a'},
+  pink:{h:'#993556',l:'#fbeaf0',d:'#72243e'}
+};
+const CATM = {
+  housing:{label:'Housing',cls:'c-housing',hex:'#185fa5'},
+  food:{label:'Food',cls:'c-food',hex:'#ba7517'},
+  subs:{label:'Subscriptions',cls:'c-subs',hex:'#534ab7'},
+  clothes:{label:'Clothes',cls:'c-clothes',hex:'#993556'},
+  transport:{label:'Transport',cls:'c-transport',hex:'#1d9e75'},
+  health:{label:'Health',cls:'c-health',hex:'#3b6d11'},
+  entertain:{label:'Entertainment',cls:'c-entertain',hex:'#993c1d'},
+  other:{label:'Other',cls:'c-other',hex:'#88877f'}
+};
+const STAGES=['Idea','Research','Planning','Development','Testing','Staging','Live'];
+const STAGEC=['#88877f','#185fa5','#534ab7','#ba7517','#993c1d','#1d9e75','#3b6d11'];
+const STAGEL=['#f1efe8','#e6f1fb','#eeedfe','#faeeda','#faece7','#e1f5ee','#eaf3de'];
+const STAGET=['#5f5e5a','#0c447c','#3c3489','#854f0b','#712b13','#0f6e56','#27500a'];
+
+/* ══ DAILY CONTENT ══════════════════════════════════ */
+const QUOTES=[
+  {t:"The secret of getting ahead is getting started.",a:"Mark Twain"},
+  {t:"It always seems impossible until it's done.",a:"Nelson Mandela"},
+  {t:"Don't watch the clock; do what it does. Keep going.",a:"Sam Levenson"},
+  {t:"The only way to do great work is to love what you do.",a:"Steve Jobs"},
+  {t:"Success is not final, failure is not fatal: it is the courage to continue that counts.",a:"Winston Churchill"},
+  {t:"Believe you can and you're halfway there.",a:"Theodore Roosevelt"},
+  {t:"Act as if what you do makes a difference. It does.",a:"William James"},
+  {t:"The future belongs to those who believe in the beauty of their dreams.",a:"Eleanor Roosevelt"},
+  {t:"In the middle of every difficulty lies opportunity.",a:"Albert Einstein"},
+  {t:"You are never too old to set another goal or to dream a new dream.",a:"C.S. Lewis"},
+  {t:"An investment in knowledge pays the best interest.",a:"Benjamin Franklin"},
+  {t:"The way to get started is to quit talking and begin doing.",a:"Walt Disney"},
+  {t:"Opportunities don't happen. You create them.",a:"Chris Grosser"},
+  {t:"Don't be afraid to give up the good to go for the great.",a:"John D. Rockefeller"},
+  {t:"It does not matter how slowly you go as long as you do not stop.",a:"Confucius"},
+  {t:"Everything you've ever wanted is on the other side of fear.",a:"George Addair"},
+  {t:"Build your own dreams, or someone else will hire you to build theirs.",a:"Farrah Gray"},
+  {t:"The question isn't who is going to let me; it's who is going to stop me.",a:"Ayn Rand"},
+  {t:"Dream big and dare to fail.",a:"Norman Vaughan"},
+  {t:"I have not failed. I've just found 10,000 ways that won't work.",a:"Thomas Edison"},
+  {t:"What lies behind us and what lies before us are tiny matters compared to what lies within us.",a:"Ralph Waldo Emerson"},
+  {t:"The only limit to our realization of tomorrow will be our doubts of today.",a:"Franklin D. Roosevelt"},
+  {t:"Darkness cannot drive out darkness; only light can do that.",a:"Martin Luther King Jr."},
+  {t:"Life is what happens to you while you're busy making other plans.",a:"John Lennon"},
+  {t:"You miss 100% of the shots you don't take.",a:"Wayne Gretzky"},
+  {t:"Whether you think you can or think you can't, you're right.",a:"Henry Ford"},
+  {t:"The harder I work, the luckier I get.",a:"Samuel Goldwyn"},
+  {t:"If you're going through hell, keep going.",a:"Winston Churchill"},
+  {t:"Champions keep playing until they get it right.",a:"Billie Jean King"},
+  {t:"Start where you are. Use what you have. Do what you can.",a:"Arthur Ashe"},
+  {t:"Small steps in the right direction can turn out to be the biggest step of your life.",a:"Unknown"}
+];
+const JOKES=[
+  "Why don't scientists trust atoms? Because they make up everything!",
+  "I'm reading a book about anti-gravity. It's impossible to put down.",
+  "What do you call a fake noodle? An impasta.",
+  "How do you organize a space party? You planet.",
+  "Why did the scarecrow win an award? Because he was outstanding in his field.",
+  "I told my wife she was drawing her eyebrows too high. She looked surprised.",
+  "Why can't you give Elsa a balloon? Because she'll let it go.",
+  "I only know 25 letters of the alphabet. I don't know Y.",
+  "What do you call a fish without eyes? A fsh.",
+  "Why did the golfer bring extra pants? In case he got a hole in one.",
+  "What do you call cheese that isn't yours? Nacho cheese.",
+  "I used to hate facial hair, but then it grew on me.",
+  "What's a computer's favorite snack? Microchips.",
+  "I'm on a seafood diet. Every time I see food, I eat it.",
+  "Why did the bicycle fall over? Because it was two-tired.",
+  "What do you call a sleeping dinosaur? A dino-snore.",
+  "Why can't a nose be 12 inches long? Because then it'd be a foot.",
+  "What do you call a sad strawberry? A blueberry.",
+  "Why did the math book look so sad? Because it had too many problems.",
+  "What do you call a bear with no teeth? A gummy bear.",
+  "Why did the tomato turn red? Because it saw the salad dressing.",
+  "I'm terrified of elevators, so I'm taking steps to avoid them.",
+  "What time did the man go to the dentist? Tooth-hurty.",
+  "What do you call an alligator in a vest? An investigator.",
+  "I thought about going on an all-almond diet, but that's just nuts.",
+  "Why don't eggs tell jokes? Because they'd crack each other up.",
+  "What has 8 arms and an IQ of 160? Four people doing a group project.",
+  "What do you call a pile of cats? A meow-ntain.",
+  "Why did the coffee file a police report? It got mugged.",
+  "I asked the gym instructor if he could teach me to do the splits. He said: How flexible are you? I said: I can't make Tuesdays.",
+  "What do you call a factory that makes okay products? A satisfactory."
+];
+const RIDDLES=[
+  {q:"I have cities but no houses, mountains but no trees, water but no fish. What am I?",a:"A map"},
+  {q:"The more you take, the more you leave behind. What am I?",a:"Footsteps"},
+  {q:"I speak without a mouth and hear without ears. I have no body but come alive with wind. What am I?",a:"An echo"},
+  {q:"I have keys but no locks, space but no room, you can enter but can't go inside. What am I?",a:"A keyboard"},
+  {q:"The more you have of it, the less you see. What am I?",a:"Darkness"},
+  {q:"I'm tall when young and short when old. What am I?",a:"A candle"},
+  {q:"What has hands but can't clap?",a:"A clock"},
+  {q:"What gets wetter as it dries?",a:"A towel"},
+  {q:"What can travel around the world while staying in a corner?",a:"A stamp"},
+  {q:"I have a head and a tail but no body. What am I?",a:"A coin"},
+  {q:"What has teeth but can't bite?",a:"A comb"},
+  {q:"What begins with T, ends with T, and has T in it?",a:"A teapot"},
+  {q:"What has an eye but cannot see?",a:"A needle"},
+  {q:"What is full of holes but still holds water?",a:"A sponge"},
+  {q:"The more you remove from me, the bigger I become. What am I?",a:"A hole"},
+  {q:"What month of the year has 28 days?",a:"All of them"},
+  {q:"What is always in front of you but can't be seen?",a:"The future"},
+  {q:"I am not alive but I grow; I don't have lungs but I need air. What am I?",a:"Fire"},
+  {q:"What goes up but never comes down?",a:"Your age"},
+  {q:"What can you keep after giving it to someone?",a:"Your word"},
+  {q:"What has many keys but can't open a single lock?",a:"A piano"},
+  {q:"What word becomes shorter when you add two letters to it?",a:"\"Short\""},
+  {q:"What has legs but can't walk?",a:"A table"},
+  {q:"What goes up and down but doesn't move?",a:"A staircase"},
+  {q:"If I have it, I don't share it. If I share it, I don't have it. What is it?",a:"A secret"},
+  {q:"I have no voice yet speak to you; I tell of all things people do. What am I?",a:"A book"},
+  {q:"What loses its head in the morning and gets it back at night?",a:"A pillow"},
+  {q:"What comes once in a minute, twice in a moment, never in a thousand years?",a:"The letter M"},
+  {q:"A box without hinges, key, or lid, yet golden treasure inside is hid. What am I?",a:"An egg"},
+  {q:"What are two things you can never eat for breakfast?",a:"Lunch and dinner"},
+  {q:"What runs but never walks, has a mouth but never talks, has a bed but never sleeps?",a:"A river"}
+];
+
+function loadDaily(){
+  const d=new Date();
+  const idx=(d.getFullYear()*1000+Math.floor((d-new Date(d.getFullYear(),0,0))/864e5))%QUOTES.length;
+  const q=QUOTES[idx];
+  document.getElementById('d-quote').textContent='"'+q.t+'"';
+  document.getElementById('d-attr').textContent='— '+q.a;
+  document.getElementById('d-joke').textContent=JOKES[idx%JOKES.length];
+  const r=RIDDLES[idx%RIDDLES.length];
+  document.getElementById('d-riddle').textContent=r.q;
+  document.getElementById('d-ans').textContent='Answer: '+r.a;
+}
+function toggleAnswer(){
+  const el=document.getElementById('d-ans');
+  el.style.display=el.style.display==='block'?'none':'block';
+  document.querySelector('.riddle-ans').textContent=el.style.display==='block'?'Hide answer ↑':'Reveal answer ↓';
+}
+
+/* ══ DATA ═══════════════════════════════════════════ */
+const DEFS={
+  lastDate:'',
+  metrics:{mrr:4200,leads:18,customers:34,growth:8.5,history:[2100,2600,2900,3400,3800,4200],histLabels:['Dec','Jan','Feb','Mar','Apr','May']},
+  finance:{networth:42000,monthly_income:4200,goals:[
+    {label:'Monthly Revenue Target',current:4200,target:6000,color:'teal'},
+    {label:'Annual Savings Goal',current:18500,target:25000,color:'blue'},
+    {label:'Monthly Expenses Budget',current:2700,target:3500,color:'amber'}
+  ]},
+  projects:[
+    {name:'Command Center',pct:90,color:'teal'},
+    {name:'SaaS MVP',pct:45,color:'blue'},
+    {name:'Content Pipeline',pct:20,color:'amber'}
+  ],
+  habits:[
+    {name:'Morning workout',streak:12,done:false},
+    {name:'Read 30 min',streak:7,done:false},
+    {name:'Meditate',streak:3,done:false},
+    {name:'Cold shower',streak:5,done:false}
+  ],
+  personal:{
+    income:[
+      {name:'Salary',amount:3500,type:'Salary',color:'teal'},
+      {name:'Freelance',amount:1200,type:'Freelance',color:'blue'},
+      {name:'Side project',amount:500,type:'Side hustle',color:'amber'}
+    ],
+    expenses:[
+      {name:'Rent',amount:1400,cat:'housing'},
+      {name:'Groceries',amount:320,cat:'food'},
+      {name:'Subscriptions',amount:45,cat:'subs'},
+      {name:'Eating out',amount:200,cat:'food'},
+      {name:'Transport',amount:120,cat:'transport'},
+      {name:'Gym',amount:50,cat:'health'},
+      {name:'Clothes',amount:150,cat:'clothes'}
+    ],
+    investments:[
+      {ticker:'ETF',name:'Index Funds',value:18000,cost:14000,color:'teal'},
+      {ticker:'BTC',name:'Bitcoin',value:8500,cost:6000,color:'amber'},
+      {ticker:'AAPL',name:'Apple',value:4200,cost:3800,color:'blue'},
+      {ticker:'CASH',name:'Savings',value:6000,cost:6000,color:'green'}
+    ]
+  },
+  tracker:[
+    {name:'SaaS MVP',desc:'Subscription productivity tool',stage:3,priority:'high',target:'2026-08-01',notes:'Auth and billing complete'},
+    {name:'Mobile App',desc:'iOS companion app',stage:1,priority:'med',target:'2026-11-01',notes:'Design phase'},
+    {name:'Chrome Extension',desc:'Productivity enhancer',stage:2,priority:'low',target:'2026-12-01',notes:''}
+  ],
+  nutrition:{
+    targets:{calories:2200,protein:150,carbs:250,fat:70,sugar:40},
+    meals:[],
+    workouts:[]
+  },
+  gas:{
+    startOdometer:0,
+    refuels:[]
+  }
+};
+
+function load(){
+  try{
+    const r=localStorage.getItem('cc_v4');
+    if(r){
+      const p=JSON.parse(r);
+      if(!p.tracker) p.tracker=JSON.parse(JSON.stringify(DEFS.tracker));
+      if(!p.nutrition) p.nutrition=JSON.parse(JSON.stringify(DEFS.nutrition));
+      if(!p.personal) p.personal=JSON.parse(JSON.stringify(DEFS.personal));
+      if(!p.gas) p.gas=JSON.parse(JSON.stringify(DEFS.gas));
+      return p;
+    }
+  }catch(e){}
+  return JSON.parse(JSON.stringify(DEFS));
+}
+function save(){localStorage.setItem('cc_v4',JSON.stringify(D));}
+let D=load();
+
+/* Day reset */
+(function(){
+  const today=new Date().toDateString();
+  if(D.lastDate&&D.lastDate!==today){
+    D.habits.forEach(h=>{if(h.done)h.streak=(h.streak||0)+1;else h.streak=0;h.done=false;});
+  }
+  D.lastDate=today;
+  save();
+})();
+
+/* Clock */
+function tick(){
+  const n=new Date();
+  document.getElementById('clock').textContent=
+    String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')+':'+String(n.getSeconds()).padStart(2,'0');
+  const hr=n.getHours();
+  document.getElementById('greeting').textContent=(hr<5?'Night owl mode':hr<12?'Good morning':hr<17?'Good afternoon':hr<21?'Good evening':'Good night')+', Tebby';
+  const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('dlbl').textContent=days[n.getDay()]+', '+months[n.getMonth()]+' '+n.getDate()+', '+n.getFullYear();
+}
+setInterval(tick,1000);tick();
+
+/* Status bar */
+function updateSbar(){
+  const done=D.habits.filter(h=>h.done).length;
+  document.getElementById('s-habits').textContent=done+'/'+D.habits.length+' habits';
+  document.getElementById('s-proj').textContent=D.projects.length+' projects';
+  document.getElementById('s-mrr').textContent='MRR $'+D.metrics.mrr.toLocaleString();
+}
+
+/* Tab switching */
+let activeTab='dash';
+const TABS=['dash','pf','tracker','nut','gas'];
+function switchTab(t){
+  activeTab=t;
+  document.querySelectorAll('.tab').forEach((b,i)=>b.classList.toggle('on',TABS[i]===t));
+  document.querySelectorAll('.pane').forEach((p,i)=>p.classList.toggle('on',TABS[i]===t));
+  if(t==='pf')renderPF();
+  if(t==='tracker')renderTracker();
+  if(t==='nut')renderNut();
+  if(t==='gas')renderGas();
+}
+
+/* ══ EDIT INDEX ═══════════════════════════════════════ */
+const EI={};
+let tempEx=[];
+
+/* ══ DASHBOARD RENDERS ══════════════════════════════ */
+function renderMetrics(){
+  const m=D.metrics;
+  const cards=[
+    {label:'MRR',value:'$'+m.mrr.toLocaleString(),badge:(m.growth>=0?'+':'')+m.growth+'%',type:m.growth>=0?'up':'dn'},
+    {label:'Leads',value:m.leads,badge:'active',type:'neu'},
+    {label:'Customers',value:m.customers,badge:'total',type:'neu'},
+    {label:'MoM Growth',value:(m.growth>=0?'+':'')+m.growth+'%',badge:'vs last mo.',type:m.growth>=0?'up':'dn'}
+  ];
+  document.getElementById('mcards').innerHTML=cards.map(c=>`
+    <div class="mc"><div class="mlbl">${c.label}</div><div class="mval">${c.value}</div>
+    <span class="mbadge ${c.type}">${c.badge}</span></div>`).join('');
+}
+let mrrCI=null;
+function renderMRRChart(){
+  if(mrrCI){mrrCI.destroy();mrrCI=null;}
+  mrrCI=new Chart(document.getElementById('mrrC'),{type:'line',data:{labels:D.metrics.histLabels,datasets:[{data:D.metrics.history,borderColor:'#1d9e75',backgroundColor:'rgba(29,158,117,.06)',borderWidth:1.5,pointRadius:2,pointBackgroundColor:'#1d9e75',fill:true,tension:.4}]},options:{responsive:true,maintainAspectRatio:false,animation:{duration:400},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'$'+c.parsed.y.toLocaleString()}}},scales:{x:{grid:{display:false},ticks:{font:{size:9},color:'#88877f'}},y:{grid:{color:'rgba(0,0,0,.04)',lineWidth:.5},ticks:{font:{size:9},color:'#88877f',callback:v=>'$'+(v>=1000?(v/1000).toFixed(0)+'k':v)},beginAtZero:false}}}});
+}
+function renderFinance(){
+  const f=D.finance;
+  document.getElementById('fsumm').innerHTML=`
+    <div class="fc"><div class="flbl">Net Worth</div><div class="fval" style="color:var(--teal)">$${f.networth.toLocaleString()}</div></div>
+    <div class="fc"><div class="flbl">Monthly Income</div><div class="fval">$${f.monthly_income.toLocaleString()}</div></div>`;
+  document.getElementById('fgoals').innerHTML=f.goals.map(g=>{
+    const pct=Math.min(100,Math.round((g.current/g.target)*100));
+    return `<div class="gi"><div class="grow"><span class="gnm">${g.label}</span><span class="gvl">$${g.current.toLocaleString()} / $${g.target.toLocaleString()}</span></div>
+    <div class="tr"><div class="fl fl-${g.color}" style="width:${pct}%"></div></div>
+    <div class="gpct">${pct}%</div></div>`;
+  }).join('');
+}
+function renderDProjects(){
+  const el=document.getElementById('dprojlist');
+  if(!D.projects.length){el.innerHTML='<p class="empty">No projects yet.</p>';return;}
+  el.innerHTML=D.projects.map((p,i)=>{
+    const c=CM[p.color]||CM.teal;
+    return `<div class="li">
+      <div class="ldot" style="background:${c.h}"></div>
+      <span class="lname">${p.name}</span>
+      <div class="lbar"><div class="lbtr"><div class="lbfl" style="width:${p.pct}%;background:${c.h}"></div></div></div>
+      <span class="lpct">${p.pct}%</span>
+      <button class="lact ledit" onclick="openForm('dashproj',${i})" title="Edit">✎</button>
+      <button class="lact ldel" onclick="del('dashproj',${i})" title="Delete">×</button>
+    </div>`;
+  }).join('');
+}
+function renderHabits(){
+  const el=document.getElementById('hlist');
+  if(!D.habits.length){el.innerHTML='<p class="empty">No habits yet.</p>';return;}
+  el.innerHTML=D.habits.map((h,i)=>`
+    <div class="li">
+      <div style="width:16px;height:16px;border:1.5px solid ${h.done?'var(--teal)':'var(--bm)'};border-radius:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:9px;color:${h.done?'white':'transparent'};background:${h.done?'var(--teal)':'transparent'};flex-shrink:0" onclick="toggleHabit(${i})">✓</div>
+      <span class="lname" style="${h.done?'text-decoration:line-through;color:var(--t3)':''}">${h.name}</span>
+      <span style="font-size:10px;padding:2px 6px;border-radius:100px;background:${h.streak>0?'var(--amber-l)':'var(--bg3)'};color:${h.streak>0?'var(--amber)':'var(--t3)'};flex-shrink:0">${h.streak>0?'🔥 '+h.streak+'d':'—'}</span>
+      <button class="lact ledit" onclick="openForm('habit',${i})" title="Edit">✎</button>
+      <button class="lact ldel" onclick="del('habit',${i})" title="Delete">×</button>
+    </div>`).join('');
+}
+
+/* ══ PERSONAL FINANCE RENDERS ═══════════════════════ */
+let expCI=null,invCI=null;
+function renderPF(){
+  const p=D.personal;
+  const totInc=p.income.reduce((s,x)=>s+x.amount,0);
+  const totExp=p.expenses.reduce((s,x)=>s+x.amount,0);
+  const totInv=p.investments.reduce((s,x)=>s+x.value,0);
+  const totCost=p.investments.reduce((s,x)=>s+x.cost,0);
+  const cf=totInc-totExp;
+  const gPct=totCost>0?(((totInv-totCost)/totCost)*100).toFixed(1):'0.0';
+  document.getElementById('pfsum').innerHTML=`
+    <div class="pfstat"><div class="pfslbl">Monthly Income</div><div class="pfsval" style="color:var(--teal)">$${totInc.toLocaleString()}</div><span class="pfssub" style="background:var(--teal-l);color:var(--teal-d)">${p.income.length} sources</span></div>
+    <div class="pfstat"><div class="pfslbl">Monthly Expenses</div><div class="pfsval" style="color:var(--coral)">$${totExp.toLocaleString()}</div><span class="pfssub" style="background:var(--coral-l);color:var(--coral)">${p.expenses.length} items</span></div>
+    <div class="pfstat"><div class="pfslbl">Cash Flow</div><div class="pfsval" style="color:${cf>=0?'var(--teal)':'var(--coral)'}">${cf>=0?'+':''}$${cf.toLocaleString()}</div><span class="pfssub" style="background:${cf>=0?'var(--teal-l)':'var(--coral-l)'};color:${cf>=0?'var(--teal-d)':'var(--coral)'}">per month</span></div>
+    <div class="pfstat"><div class="pfslbl">Portfolio</div><div class="pfsval" style="color:var(--blue)">$${totInv.toLocaleString()}</div><span class="pfssub" style="background:${parseFloat(gPct)>=0?'var(--teal-l)':'var(--coral-l)'};color:${parseFloat(gPct)>=0?'var(--teal-d)':'var(--coral)'}"> ${parseFloat(gPct)>=0?'+':''}${gPct}%</span></div>`;
+
+  /* Income */
+  document.getElementById('inclist').innerHTML=p.income.length
+    ?p.income.map((inc,i)=>{const c=CM[inc.color]||CM.teal;return`<div class="li">
+      <div class="ldot" style="background:${c.h}"></div>
+      <span class="lname">${inc.name}</span>
+      <span class="ltag">${inc.type}</span>
+      <span class="lamt" style="color:var(--teal)">$${inc.amount.toLocaleString()}</span>
+      <button class="lact ledit" onclick="openForm('income',${i})" title="Edit">✎</button>
+      <button class="lact ldel" onclick="del('income',${i})" title="Delete">×</button>
+    </div>`;}).join('')
+    :'<p class="empty">No income sources.</p>';
+
+  /* Expenses */
+  const sorted=[...p.expenses].map((e,i)=>({...e,orig:i})).sort((a,b)=>b.amount-a.amount);
+  document.getElementById('explist').innerHTML=p.expenses.length
+    ?sorted.map(exp=>{const cm=CATM[exp.cat]||CATM.other;return`<div class="li">
+      <span class="ecbadge ${cm.cls}">${cm.label}</span>
+      <span class="lname">${exp.name}</span>
+      <span class="lamt">$${exp.amount.toLocaleString()}</span>
+      <button class="lact ledit" onclick="openForm('expense',${exp.orig})" title="Edit">✎</button>
+      <button class="lact ldel" onclick="del('expense',${exp.orig})" title="Delete">×</button>
+    </div>`;}).join('')
+    :'<p class="empty">No expenses yet.</p>';
+
+  /* Expense chart */
+  const catT={};
+  p.expenses.forEach(e=>{catT[e.cat]=(catT[e.cat]||0)+e.amount;});
+  const ck=Object.keys(catT).sort((a,b)=>catT[b]-catT[a]);
+  if(expCI){expCI.destroy();expCI=null;}
+  if(p.expenses.length){
+    expCI=new Chart(document.getElementById('expC'),{type:'doughnut',data:{labels:ck.map(k=>CATM[k]?.label||k),datasets:[{data:ck.map(k=>catT[k]),backgroundColor:ck.map(k=>CATM[k]?.hex||'#88877f'),borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,cutout:'68%',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' $'+c.parsed.toLocaleString()+' ('+Math.round(c.parsed/(totExp||1)*100)+'%)'}}}}});
+    document.getElementById('expleg').innerHTML=ck.map(k=>`<div class="dli"><div class="dsq" style="background:${CATM[k]?.hex}"></div>${CATM[k]?.label} $${catT[k].toLocaleString()}</div>`).join('');
+  }
+
+  /* Investments */
+  const totPort=totInv||1;
+  document.getElementById('invlist').innerHTML=p.investments.length
+    ?p.investments.map((inv,i)=>{const c=CM[inv.color]||CM.teal;const g=inv.value-inv.cost;const gp=inv.cost>0?((g/inv.cost)*100).toFixed(1):'0.0';const al=Math.round((inv.value/totPort)*100);return`
+    <div class="li" style="flex-wrap:wrap;gap:4px">
+      <span style="font-size:11px;font-weight:500;background:var(--bg2);padding:2px 7px;border-radius:6px;flex-shrink:0">${inv.ticker}</span>
+      <span class="lname">${inv.name}</span>
+      <div class="lbar" style="width:72px"><div class="lbtr"><div class="lbfl" style="width:${al}%;background:${c.h}"></div></div></div>
+      <span style="font-size:10px;padding:1px 6px;border-radius:100px;background:${g>=0?'var(--teal-l)':'var(--coral-l)'};color:${g>=0?'var(--teal-d)':'var(--coral)'};flex-shrink:0">${g>=0?'+':''}${gp}%</span>
+      <span class="lamt">$${inv.value.toLocaleString()}</span>
+      <button class="lact ledit" onclick="openForm('investment',${i})" title="Edit">✎</button>
+      <button class="lact ldel" onclick="del('investment',${i})" title="Delete">×</button>
+    </div>`;}).join('')
+    :'<p class="empty">No investments yet.</p>';
+
+  if(invCI){invCI.destroy();invCI=null;}
+  if(p.investments.length){
+    invCI=new Chart(document.getElementById('invC'),{type:'bar',data:{labels:p.investments.map(x=>x.ticker),datasets:[{label:'Value',data:p.investments.map(x=>x.value),backgroundColor:p.investments.map(x=>(CM[x.color]||CM.teal).h),borderRadius:3,borderSkipped:false},{label:'Cost',data:p.investments.map(x=>x.cost),backgroundColor:'rgba(0,0,0,.06)',borderRadius:3,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' $'+c.parsed.y.toLocaleString()}}},scales:{x:{grid:{display:false},ticks:{font:{size:9},color:'#88877f'}},y:{grid:{color:'rgba(0,0,0,.04)',lineWidth:.5},ticks:{font:{size:9},color:'#88877f',callback:v=>'$'+(v>=1000?(v/1000).toFixed(0)+'k':v)},beginAtZero:true}}}});
+  }
+}
+
+/* ══ PROJECT TRACKER RENDERS ═════════════════════════ */
+function renderTracker(){
+  /* Stage counts */
+  const cnt=STAGES.map((_,i)=>D.tracker.filter(p=>p.stage===i).length);
+  document.getElementById('ptsum').innerHTML=`
+    <div class="spill"><div class="sdot" style="background:var(--blue)"></div><span>${D.tracker.length} total</span></div>
+    ${STAGES.map((s,i)=>cnt[i]>0?`<div class="spill" style="background:${STAGEL[i]};border-color:${STAGEC[i]}40"><div class="sdot" style="background:${STAGEC[i]}"></div><span style="color:${STAGET[i]}">${s}: ${cnt[i]}</span></div>`:''  ).join('')}`;
+
+  if(!D.tracker.length){
+    document.getElementById('pcards').innerHTML='<p class="empty">No projects tracked yet.</p>';return;
+  }
+  document.getElementById('pcards').innerHTML=D.tracker.map((p,i)=>{
+    const pipeline=STAGES.map((s,si)=>{
+      const isDone=si<p.stage,isCur=si===p.stage;
+      return(si>0?`<div class="pip-line ${si<=p.stage?'done':''}"></div>`:'')
+        +`<div class="pip-node"><div class="pip-dot ${isDone?'done':isCur?'cur':''}"></div><div class="pip-label">${s}</div></div>`;
+    }).join('');
+    const priCls=p.priority==='high'?'pri-high':p.priority==='med'?'pri-med':'pri-low';
+    const priLbl=p.priority==='high'?'High':p.priority==='med'?'Medium':'Low';
+    const tgt=p.target?new Date(p.target).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'No date';
+    return`<div class="pcard">
+      <div class="pcard-top"><div><div class="pcard-name">${p.name}</div></div><span class="pcard-pri ${priCls}">${priLbl}</span></div>
+      <div class="pcard-desc">${p.desc||''}</div>
+      <span class="pstage-badge" style="background:${STAGEL[p.stage]};color:${STAGET[p.stage]}">${STAGES[p.stage]}</span>
+      <div class="pipeline">${pipeline}</div>
+      ${p.notes?`<div style="font-size:11px;color:var(--t3);margin-bottom:8px;font-style:italic">"${p.notes}"</div>`:''}
+      <div class="pcard-foot">
+        <span class="pcard-date">Target: ${tgt}</span>
+        <div class="pcard-acts">
+          <button class="pcard-btn" onclick="openForm('tracker',${i})">Edit</button>
+          <button class="pcard-btn danger" onclick="del('tracker',${i})">Delete</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ══ NUTRITION RENDERS ═══════════════════════════════ */
+function renderNut(){
+  const today=new Date().toDateString();
+  const todayMeals=D.nutrition.meals.filter(m=>new Date(m.date).toDateString()===today);
+  const tar=D.nutrition.targets;
+  const tot={cal:0,pro:0,carb:0,fat:0,sug:0};
+  todayMeals.forEach(m=>{tot.cal+=m.cal||0;tot.pro+=m.pro||0;tot.carb+=m.carb||0;tot.fat+=m.fat||0;tot.sug+=m.sug||0;});
+
+  const stats=[
+    {lbl:'Calories',val:tot.cal,tar:tar.calories,unit:'kcal',c:'#1d9e75'},
+    {lbl:'Protein',val:tot.pro,tar:tar.protein,unit:'g',c:'#185fa5'},
+    {lbl:'Carbs',val:tot.carb,tar:tar.carbs,unit:'g',c:'#ba7517'},
+    {lbl:'Fat',val:tot.fat,tar:tar.fat,unit:'g',c:'#534ab7'},
+    {lbl:'Sugar',val:tot.sug,tar:tar.sugar,unit:'g',c:'#993c1d'}
+  ];
+  document.getElementById('nutsum').innerHTML=stats.map(s=>{
+    const pct=Math.min(100,Math.round((s.val/(s.tar||1))*100));
+    return`<div class="nustat">
+      <div class="nulbl">${s.lbl}</div>
+      <div class="nuval">${s.val}<span style="font-size:11px;color:var(--t3);font-weight:400"> ${s.unit}</span></div>
+      <div class="nusub">${pct}% of ${s.tar}${s.unit} <button class="pact" style="font-size:10px;padding:1px 5px" onclick="openForm('nuttar',-1)">edit targets</button></div>
+      <div class="nubar"><div class="nubfl" style="width:${pct}%;background:${s.c}"></div></div>
+    </div>`;
+  }).join('');
+
+  /* All meals sorted by date desc */
+  const sorted=[...D.nutrition.meals].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  document.getElementById('meallist').innerHTML=sorted.length?sorted.map((m,_)=>{
+    const orig=D.nutrition.meals.indexOf(m);
+    const mtype=m.type||'Meal';
+    const mc='mt-'+mtype.toLowerCase().replace(' ','');
+    const d=new Date(m.date).toDateString()===today?'Today':new Date(m.date).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+    return`<div class="meal-item">
+      <div class="meal-row1">
+        <span class="meal-type ${mc}">${mtype}</span>
+        <span class="meal-name">${m.name}</span>
+        <span style="font-size:10px;color:var(--t3);flex-shrink:0">${d}</span>
+        <span class="meal-cal">${m.cal} kcal</span>
+        <button class="lact ledit" onclick="openForm('meal',${orig})" title="Edit">✎</button>
+        <button class="lact ldel" onclick="del('meal',${orig})" title="Delete">×</button>
+      </div>
+      <div class="meal-macros">
+        <span class="macro-pill">P <span class="macro-val">${m.pro}g</span></span>
+        <span class="macro-pill">C <span class="macro-val">${m.carb}g</span></span>
+        <span class="macro-pill">F <span class="macro-val">${m.fat}g</span></span>
+        <span class="macro-pill">S <span class="macro-val">${m.sug}g</span></span>
+      </div>
+    </div>`;
+  }).join(''):'<p class="empty">No meals logged today. Hit "+ Log meal" to start.</p>';
+
+  /* Workouts */
+  const wsorted=[...D.nutrition.workouts].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  document.getElementById('wolist').innerHTML=wsorted.length?wsorted.map((w,_)=>{
+    const orig=D.nutrition.workouts.indexOf(w);
+    const wd=new Date(w.date).toDateString()===today?'Today':new Date(w.date).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+    const totalVol=w.exercises.reduce((s,e)=>s+(e.sets||0)*(e.reps||0)*(e.weight||0),0);
+    const waClass='wa-'+w.area;
+    const waLabel=w.area.charAt(0).toUpperCase()+w.area.slice(1);
+    return`<div class="wo-item">
+      <div class="wo-row1">
+        <span class="wo-area ${waClass}">${waLabel}</span>
+        <span class="wo-name">${w.name}</span>
+        <span class="wo-date">${wd}</span>
+        <button class="lact ledit" onclick="openForm('workout',${orig})" title="Edit">✎</button>
+        <button class="lact ldel" onclick="del('workout',${orig})" title="Delete">×</button>
+      </div>
+      <div class="wo-exercises">
+        ${w.exercises.map(e=>`<span class="wo-ex">${e.name} ${e.sets}×${e.reps}${e.weight?' @ '+e.weight+'kg':''}</span>`).join('')}
+        ${totalVol>0?`<span class="wo-ex" style="background:var(--teal-l);color:var(--teal-d)">Total: ${totalVol.toLocaleString()}kg vol</span>`:''}
+        ${w.notes?`<span class="wo-ex" style="font-style:italic">"${w.notes}"</span>`:''}
+      </div>
+    </div>`;
+  }).join(''):'<p class="empty">No workouts logged. Hit "+ Log workout" to start.</p>';
+}
+
+/* ══ FORM OPEN ═══════════════════════════════════════ */
+function openForm(type,idx){
+  EI[type]=idx;
+  const item=idx>=0?getArr(type)[idx]:null;
+
+  if(type==='metrics'){
+    const m=D.metrics;
+    setV('f-mrr',m.mrr);setV('f-leads',m.leads);setV('f-customers',m.customers);setV('f-growth',m.growth);
+  }
+  if(type==='fingoals'){
+    const f=D.finance;
+    setV('f-nw',f.networth);setV('f-mi',f.monthly_income);
+    document.getElementById('fgoalform').innerHTML=f.goals.map((g,i)=>`
+      <div class="finsec"><div class="finsec-lbl">${g.label}</div>
+      <div class="fr"><div class="fld"><label>Current ($)</label><input type="number" id="fg-c${i}" value="${g.current}"></div>
+      <div class="fld"><label>Target ($)</label><input type="number" id="fg-t${i}" value="${g.target}"></div></div></div>`).join('');
+  }
+  if(type==='dashproj'){
+    document.getElementById('mh-dashproj').textContent=idx>=0?'Edit Project':'Add Project';
+    setV('f-dpname',item?.name||'');setV('f-dppct',item?.pct||0);setV('f-dpcolor',item?.color||'teal');
+  }
+  if(type==='habit'){
+    document.getElementById('mh-habit').textContent=idx>=0?'Edit Habit':'Add Habit';
+    setV('f-hname',item?.name||'');
+  }
+  if(type==='income'){
+    document.getElementById('mh-income').textContent=idx>=0?'Edit Income':'Add Income';
+    setV('f-iname',item?.name||'');setV('f-iamt',item?.amount||'');setV('f-itype',item?.type||'Salary');setV('f-icolor',item?.color||'teal');
+  }
+  if(type==='expense'){
+    document.getElementById('mh-expense').textContent=idx>=0?'Edit Expense':'Add Expense';
+    setV('f-ename',item?.name||'');setV('f-eamt',item?.amount||'');setV('f-ecat',item?.cat||'food');
+  }
+  if(type==='investment'){
+    document.getElementById('mh-investment').textContent=idx>=0?'Edit Investment':'Add Investment';
+    setV('f-vticker',item?.ticker||'');setV('f-vname',item?.name||'');setV('f-vval',item?.value||'');setV('f-vcost',item?.cost||'');setV('f-vcolor',item?.color||'teal');
+  }
+  if(type==='tracker'){
+    document.getElementById('mh-tracker').textContent=idx>=0?'Edit Project':'New Project';
+    setV('f-tname',item?.name||'');setV('f-tdesc',item?.desc||'');setV('f-tpri',item?.priority||'high');setV('f-tdate',item?.target||'');setV('f-tnotes',item?.notes||'');
+    const curStage=item?.stage||0;
+    document.getElementById('stage-sel').innerHTML=STAGES.map((s,i)=>`
+      <button class="stage-opt ${curStage===i?'on':''}" onclick="selectStage(this,${i})" data-stage="${i}">${s}</button>`).join('');
+  }
+  if(type==='meal'){
+    document.getElementById('mh-meal').textContent=idx>=0?'Edit Meal':'Log Meal';
+    const today=new Date().toISOString().split('T')[0];
+    setV('f-mname',item?.name||'');setV('f-mtype',item?.type||'Breakfast');
+    setV('f-mcal',item?.cal||'');setV('f-mpro',item?.pro||'');setV('f-mcarb',item?.carb||'');
+    setV('f-mfat',item?.fat||'');setV('f-msug',item?.sug||'');setV('f-mdate',item?.date||today);
+  }
+  if(type==='nuttar'){
+    const t=D.nutrition.targets;
+    setV('f-tcal',t.calories);setV('f-tpro',t.protein);setV('f-tcarb',t.carbs);setV('f-tfat',t.fat);setV('f-tsug',t.sugar);
+  }
+  if(type==='workout'){
+    document.getElementById('mh-workout').textContent=idx>=0?'Edit Workout':'Log Workout';
+    const today=new Date().toISOString().split('T')[0];
+    setV('f-wname',item?.name||'');setV('f-warea',item?.area||'chest');
+    setV('f-wdate',item?.date||today);setV('f-wnotes',item?.notes||'');
+    tempEx=item?JSON.parse(JSON.stringify(item.exercises)):[];
+    renderExRows();
+  }
+  if(type==='refuel'){
+    document.getElementById('mh-refuel').textContent=idx>=0?'Edit Refuel':'Log Refuel';
+    const today=new Date().toISOString().split('T')[0];
+    setV('f-rdate',item?.date||today);setV('f-rgal',item?.gallons||'');
+    setV('f-rcost',item?.cost||'');setV('f-rmiles',item?.miles||'');
+    const prev=document.getElementById('refuel-preview');if(prev)prev.style.display='none';
+    setTimeout(()=>{
+      ['f-rgal','f-rcost','f-rmiles'].forEach(id=>{const el=document.getElementById(id);if(el)el.oninput=updateRefuelPreview;});
+    },50);
+  }
+  openModal(type);
+}
+
+function selectStage(btn,idx){
+  document.querySelectorAll('.stage-opt').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+}
+function getSelectedStage(){
+  const on=document.querySelector('.stage-opt.on');
+  return on?parseInt(on.dataset.stage):0;
+}
+
+/* Workout exercise rows */
+function renderExRows(){
+  const el=document.getElementById('exrows');
+  if(!tempEx.length){el.innerHTML='<p class="empty">No exercises yet.</p>';return;}
+  el.innerHTML=tempEx.map((e,i)=>`
+    <div class="ex-row">
+      <input type="text" value="${e.name||''}" oninput="tempEx[${i}].name=this.value" placeholder="Bench press">
+      <input type="number" value="${e.sets||''}" oninput="tempEx[${i}].sets=+this.value" placeholder="3" min="1">
+      <input type="number" value="${e.reps||''}" oninput="tempEx[${i}].reps=+this.value" placeholder="10" min="1">
+      <input type="number" value="${e.weight||''}" oninput="tempEx[${i}].weight=+this.value" placeholder="60kg" min="0" step="0.5">
+      <button onclick="tempEx.splice(${i},1);renderExRows()" style="background:none;border:none;cursor:pointer;color:var(--bm);font-size:14px;padding:0" title="Remove">×</button>
+    </div>`).join('');
+}
+function addExRow(){tempEx.push({name:'',sets:3,reps:10,weight:0});renderExRows();}
+
+/* ══ FORM SAVE ═══════════════════════════════════════ */
+function saveForm(type){
+  const idx=EI[type];
+  if(type==='metrics'){
+    const mrr=parseFloat(getV('f-mrr'))||0;
+    D.metrics.mrr=mrr;D.metrics.leads=parseInt(getV('f-leads'))||0;
+    D.metrics.customers=parseInt(getV('f-customers'))||0;D.metrics.growth=parseFloat(getV('f-growth'))||0;
+    const h=D.metrics.history;h.push(mrr);if(h.length>6)h.shift();
+    const ml=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],now=new Date(),lb=[];
+    for(let k=h.length-1;k>=0;k--){const d=new Date(now);d.setMonth(now.getMonth()-k);lb.push(ml[d.getMonth()]);}
+    D.metrics.histLabels=lb;
+    save();closeModal(type);renderMetrics();renderMRRChart();updateSbar();return;
+  }
+  if(type==='fingoals'){
+    D.finance.networth=parseFloat(getV('f-nw'))||0;D.finance.monthly_income=parseFloat(getV('f-mi'))||0;
+    D.finance.goals.forEach((g,i)=>{g.current=parseFloat(document.getElementById('fg-c'+i).value)||0;g.target=parseFloat(document.getElementById('fg-t'+i).value)||1;});
+    save();closeModal(type);renderFinance();return;
+  }
+  if(type==='nuttar'){
+    D.nutrition.targets={calories:parseInt(getV('f-tcal'))||2200,protein:parseInt(getV('f-tpro'))||150,carbs:parseInt(getV('f-tcarb'))||250,fat:parseInt(getV('f-tfat'))||70,sugar:parseInt(getV('f-tsug'))||40};
+    save();closeModal(type);renderNut();return;
+  }
+
+  let obj;
+  if(type==='dashproj'){
+    const name=getV('f-dpname').trim();if(!name)return;
+    obj={name,pct:Math.min(100,Math.max(0,parseInt(getV('f-dppct'))||0)),color:getV('f-dpcolor')};
+    upsert(D.projects,idx,obj);save();closeModal(type);renderDProjects();updateSbar();return;
+  }
+  if(type==='habit'){
+    const name=getV('f-hname').trim();if(!name)return;
+    const old=idx>=0?D.habits[idx]:{streak:0,done:false};
+    obj={name,streak:old.streak,done:old.done};
+    upsert(D.habits,idx,obj);save();closeModal(type);renderHabits();updateSbar();return;
+  }
+  if(type==='income'){
+    const name=getV('f-iname').trim();if(!name)return;
+    obj={name,amount:parseFloat(getV('f-iamt'))||0,type:getV('f-itype'),color:getV('f-icolor')};
+    upsert(D.personal.income,idx,obj);save();closeModal(type);if(activeTab==='pf')renderPF();return;
+  }
+  if(type==='expense'){
+    const name=getV('f-ename').trim();if(!name)return;
+    obj={name,amount:parseFloat(getV('f-eamt'))||0,cat:getV('f-ecat')};
+    upsert(D.personal.expenses,idx,obj);save();closeModal(type);if(activeTab==='pf')renderPF();return;
+  }
+  if(type==='investment'){
+    const ticker=getV('f-vticker').trim();if(!ticker)return;
+    obj={ticker,name:getV('f-vname').trim()||ticker,value:parseFloat(getV('f-vval'))||0,cost:parseFloat(getV('f-vcost'))||0,color:getV('f-vcolor')};
+    upsert(D.personal.investments,idx,obj);save();closeModal(type);if(activeTab==='pf')renderPF();return;
+  }
+  if(type==='tracker'){
+    const name=getV('f-tname').trim();if(!name)return;
+    obj={name,desc:getV('f-tdesc').trim(),stage:getSelectedStage(),priority:getV('f-tpri'),target:getV('f-tdate'),notes:getV('f-tnotes').trim()};
+    upsert(D.tracker,idx,obj);save();closeModal(type);if(activeTab==='tracker')renderTracker();return;
+  }
+  if(type==='meal'){
+    const name=getV('f-mname').trim();if(!name)return;
+    obj={name,type:getV('f-mtype'),cal:parseInt(getV('f-mcal'))||0,pro:parseInt(getV('f-mpro'))||0,carb:parseInt(getV('f-mcarb'))||0,fat:parseInt(getV('f-mfat'))||0,sug:parseInt(getV('f-msug'))||0,date:getV('f-mdate')};
+    upsert(D.nutrition.meals,idx,obj);save();closeModal(type);if(activeTab==='nut')renderNut();return;
+  }
+  if(type==='workout'){
+    const name=getV('f-wname').trim();if(!name)return;
+    obj={name,area:getV('f-warea'),date:getV('f-wdate'),notes:getV('f-wnotes').trim(),exercises:tempEx.filter(e=>e.name.trim())};
+    upsert(D.nutrition.workouts,idx,obj);save();closeModal(type);if(activeTab==='nut')renderNut();return;
+  }
+  if(type==='refuel'){
+    const gallons=parseFloat(getV('f-rgal'));if(!gallons)return;
+    obj={date:getV('f-rdate'),gallons,cost:parseFloat(getV('f-rcost'))||0,miles:parseFloat(getV('f-rmiles'))||0};
+    upsert(D.gas.refuels,idx,obj);save();closeModal(type);if(activeTab==='gas')renderGas();return;
+  }
+}
+
+/* ══ DELETE ══════════════════════════════════════════ */
+function del(type,idx){
+  if(type==='dashproj'){D.projects.splice(idx,1);save();renderDProjects();updateSbar();}
+  else if(type==='habit'){D.habits.splice(idx,1);save();renderHabits();updateSbar();}
+  else if(type==='income'){D.personal.income.splice(idx,1);save();if(activeTab==='pf')renderPF();}
+  else if(type==='expense'){D.personal.expenses.splice(idx,1);save();if(activeTab==='pf')renderPF();}
+  else if(type==='investment'){D.personal.investments.splice(idx,1);save();if(activeTab==='pf')renderPF();}
+  else if(type==='tracker'){D.tracker.splice(idx,1);save();if(activeTab==='tracker')renderTracker();}
+  else if(type==='meal'){D.nutrition.meals.splice(idx,1);save();if(activeTab==='nut')renderNut();}
+  else if(type==='workout'){D.nutrition.workouts.splice(idx,1);save();if(activeTab==='nut')renderNut();}
+  else if(type==='refuel'){D.gas.refuels.splice(idx,1);save();if(activeTab==='gas')renderGas();}
+}
+
+/* ══ HELPERS ═════════════════════════════════════════ */
+function upsert(arr,idx,obj){if(idx>=0)arr[idx]=obj;else arr.push(obj);}
+function getArr(type){
+  if(type==='dashproj')return D.projects;if(type==='habit')return D.habits;
+  if(type==='income')return D.personal.income;if(type==='expense')return D.personal.expenses;
+  if(type==='investment')return D.personal.investments;if(type==='tracker')return D.tracker;
+  if(type==='meal')return D.nutrition.meals;if(type==='workout')return D.nutrition.workouts;
+  if(type==='refuel')return D.gas.refuels;
+  return[];
+}
+function setV(id,v){const el=document.getElementById(id);if(el&&v!==undefined&&v!==null)el.value=v;}
+function getV(id){return document.getElementById(id)?.value||'';}
+function openModal(t){document.getElementById('ov-'+t).classList.add('on');}
+function closeModal(t){document.getElementById('ov-'+t).classList.remove('on');}
+function bgClose(e,t){if(e.target===document.getElementById('ov-'+t))closeModal(t);}
+function toggleHabit(i){D.habits[i].done=!D.habits[i].done;save();renderHabits();updateSbar();}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.ov.on').forEach(el=>el.classList.remove('on'));});
+
+/* ══ GAS TRACKER ════════════════════════════════════ */
+let gasSpendCI=null,gasMpgCI=null;
+
+function saveOdo(v){D.gas.startOdometer=parseFloat(v)||0;save();renderGasOdo();}
+
+function renderGasOdo(){
+  const g=D.gas;
+  const totalMiles=g.refuels.reduce((s,r)=>s+r.miles,0);
+  const cur=g.startOdometer>0?(g.startOdometer+totalMiles).toLocaleString()+' mi':'—';
+  document.getElementById('odo-current').textContent=cur;
+  document.getElementById('odo-total').textContent=totalMiles>0?totalMiles.toLocaleString()+' mi':'—';
+  const inp=document.getElementById('odo-start-inp');
+  if(inp&&!inp.value&&g.startOdometer>0)inp.value=g.startOdometer;
+}
+
+function renderGas(){
+  const g=D.gas;
+  renderGasOdo();
+
+  const now=new Date();
+  const thisMonth=now.getMonth(),thisYear=now.getFullYear();
+
+  const allGal=g.refuels.reduce((s,r)=>s+r.gallons,0);
+  const allCost=g.refuels.reduce((s,r)=>s+r.cost,0);
+  const allMiles=g.refuels.reduce((s,r)=>s+r.miles,0);
+  const avgMpg=allGal>0?(allMiles/allGal).toFixed(1):0;
+  const cpm=allMiles>0?(allCost/allMiles).toFixed(3):0;
+  const avgPpg=allGal>0?(allCost/allGal).toFixed(3):0;
+
+  const moCost=g.refuels.filter(r=>{const d=new Date(r.date);return d.getMonth()===thisMonth&&d.getFullYear()===thisYear;}).reduce((s,r)=>s+r.cost,0);
+  const yrCost=g.refuels.filter(r=>new Date(r.date).getFullYear()===thisYear).reduce((s,r)=>s+r.cost,0);
+
+  document.getElementById('gas-sum').innerHTML=`
+    <div class="gas-stat"><div class="gas-slbl">Avg MPG</div><div class="gas-sval">${avgMpg||'—'}</div><div class="gas-ssub">miles per gallon</div></div>
+    <div class="gas-stat"><div class="gas-slbl">Cost / Mile</div><div class="gas-sval">${cpm>0?'$'+cpm:'—'}</div><div class="gas-ssub">all time</div></div>
+    <div class="gas-stat"><div class="gas-slbl">Avg $/Gallon</div><div class="gas-sval">${avgPpg>0?'$'+avgPpg:'—'}</div><div class="gas-ssub">all time</div></div>
+    <div class="gas-stat"><div class="gas-slbl">This Month</div><div class="gas-sval" style="color:var(--coral)">$${moCost.toFixed(2)}</div><div class="gas-ssub">spent on gas</div></div>
+    <div class="gas-stat"><div class="gas-slbl">This Year</div><div class="gas-sval" style="color:var(--amber)">$${yrCost.toFixed(2)}</div><div class="gas-ssub">spent on gas</div></div>`;
+
+  /* Monthly spend chart — last 6 months */
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const spendByMonth={};
+  for(let i=5;i>=0;i--){
+    const d=new Date(now);d.setMonth(now.getMonth()-i);
+    const key=d.getFullYear()+'-'+d.getMonth();
+    spendByMonth[key]={label:months[d.getMonth()],spend:0};
+  }
+  g.refuels.forEach(r=>{
+    const d=new Date(r.date);const key=d.getFullYear()+'-'+d.getMonth();
+    if(spendByMonth[key])spendByMonth[key].spend+=r.cost;
+  });
+  const spendKeys=Object.keys(spendByMonth);
+  const spendLabels=spendKeys.map(k=>spendByMonth[k].label);
+  const spendData=spendKeys.map(k=>parseFloat(spendByMonth[k].spend.toFixed(2)));
+
+  if(gasSpendCI){gasSpendCI.destroy();gasSpendCI=null;}
+  gasSpendCI=new Chart(document.getElementById('gasSpendC'),{
+    type:'bar',
+    data:{labels:spendLabels,datasets:[{data:spendData,backgroundColor:'rgba(153,60,29,.15)',borderColor:'#993c1d',borderWidth:1.5,borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' $'+c.parsed.y.toFixed(2)}}},scales:{x:{grid:{display:false},ticks:{font:{size:9},color:'#88877f'}},y:{grid:{color:'rgba(0,0,0,.04)',lineWidth:.5},ticks:{font:{size:9},color:'#88877f',callback:v=>'$'+v},beginAtZero:true}}}
+  });
+
+  /* MPG per fill-up — last 10 */
+  const recent=[...g.refuels].sort((a,b)=>new Date(a.date)-new Date(b.date)).slice(-10);
+  if(gasMpgCI){gasMpgCI.destroy();gasMpgCI=null;}
+  gasMpgCI=new Chart(document.getElementById('gasMpgC'),{
+    type:'line',
+    data:{labels:recent.map(r=>new Date(r.date).toLocaleDateString('en-US',{month:'short',day:'numeric'})),datasets:[{data:recent.map(r=>r.gallons>0?parseFloat((r.miles/r.gallons).toFixed(1)):0),borderColor:'#1d9e75',backgroundColor:'rgba(29,158,117,.06)',borderWidth:1.5,pointRadius:3,pointBackgroundColor:'#1d9e75',fill:true,tension:.3}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.parsed.y+' MPG'}}},scales:{x:{grid:{display:false},ticks:{font:{size:9},color:'#88877f',maxRotation:30}},y:{grid:{color:'rgba(0,0,0,.04)',lineWidth:.5},ticks:{font:{size:9},color:'#88877f',callback:v=>v+' mpg'},beginAtZero:false}}}
+  });
+
+  /* Refuel log — sorted newest first */
+  const sorted=[...g.refuels].map((r,i)=>({...r,orig:i})).sort((a,b)=>new Date(b.date)-new Date(a.date));
+  document.getElementById('refuel-log').innerHTML=sorted.length?sorted.map(r=>{
+    const mpg=r.gallons>0?(r.miles/r.gallons).toFixed(1):0;
+    const ppg=r.gallons>0?(r.cost/r.gallons).toFixed(3):0;
+    const mpgColor=mpg>=30?'var(--teal-d)':mpg>=20?'var(--amber)':'var(--coral)';
+    const mpgBg=mpg>=30?'var(--teal-l)':mpg>=20?'var(--amber-l)':'var(--coral-l)';
+    const d=new Date(r.date);
+    const dlbl=d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'2-digit'});
+    return`<div class="refuel-item">
+      <span class="refuel-date">${dlbl}</span>
+      <span class="refuel-miles">${r.miles.toLocaleString()} mi</span>
+      <span class="refuel-gal">${r.gallons} gal</span>
+      <span class="refuel-mpg" style="background:${mpgBg};color:${mpgColor}">${mpg} MPG</span>
+      <span class="refuel-cost">$${r.cost.toFixed(2)}</span>
+      <span class="refuel-ppg">$${ppg}/gal</span>
+      <button class="lact ledit" onclick="openForm('refuel',${r.orig})" title="Edit">✎</button>
+      <button class="lact ldel" onclick="del('refuel',${r.orig})" title="Delete">×</button>
+    </div>`;
+  }).join(''):'<p class="empty">No refuels logged yet. Add your first fill-up above.</p>';
+}
+
+/* Live preview in refuel modal */
+function updateRefuelPreview(){
+  const gal=parseFloat(document.getElementById('f-rgal')?.value)||0;
+  const cost=parseFloat(document.getElementById('f-rcost')?.value)||0;
+  const miles=parseFloat(document.getElementById('f-rmiles')?.value)||0;
+  const prev=document.getElementById('refuel-preview');
+  if(!prev)return;
+  if(gal>0&&cost>0&&miles>0){
+    const mpg=(miles/gal).toFixed(1);
+    const ppg=(cost/gal).toFixed(3);
+    const cpm=(cost/miles).toFixed(3);
+    prev.style.display='block';
+    prev.innerHTML=`<strong>${mpg} MPG</strong> &nbsp;·&nbsp; $${ppg}/gal &nbsp;·&nbsp; $${cpm}/mile`;
+  } else {prev.style.display='none';}
+}
+
+/* ══ SERVICE WORKER ══════════════════════════════════ */
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  });
+}
+
+/* ══ INIT ════════════════════════════════════════════ */
+loadDaily();
+renderMetrics();renderMRRChart();renderFinance();renderDProjects();renderHabits();updateSbar();
+</script>
+</body>
+</html>
