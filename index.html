@@ -258,6 +258,22 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
 .stage-opt{padding:4px 10px;border:0.5px solid var(--bm);border-radius:100px;font-size:11px;cursor:pointer;background:var(--bg);color:var(--t2);font-family:inherit;transition:all .15s}
 .stage-opt.on{border-color:var(--blue);background:var(--blue-l);color:var(--blue-d)}
 .upd-banner{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:300;display:flex;align-items:center;gap:10px;background:var(--bg);border:0.5px solid var(--bm);border-radius:var(--rl);padding:8px 12px;font-size:12px;box-shadow:0 4px 16px rgba(0,0,0,.12)}
+
+/* RESPONSIVE (phones / narrow windows) */
+.g2>*,.g3>*,.proj-cards>*,.gas-sum>*,.pfsum>*,.nutsum>*{min-width:0}
+@media (max-width:700px){
+  .g2,.g3,.proj-cards{grid-template-columns:1fr}
+  .inspire-card{grid-template-columns:1fr;gap:10px}
+  .pfsum,.nutsum,.gas-sum{grid-template-columns:repeat(2,1fr)}
+  .tabs{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:0 0 auto}
+  .hdr{padding:10px 14px}
+  .refuel-hdr{display:none!important}
+  .refuel-item{flex-wrap:wrap;row-gap:4px}
+  .refuel-date,.refuel-miles,.refuel-gal,.refuel-cost,.refuel-ppg{width:auto}
+  .odo-bar{gap:10px}
+}
 </style>
 </head>
 <body>
@@ -430,7 +446,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
       <span class="ptitle">Refuel Log</span>
       <button class="pact" onclick="openForm('refuel',-1)">+ Log refuel</button>
     </div>
-    <div style="display:grid;grid-template-columns:72px 64px 54px 1fr 58px 52px 60px;gap:6px;padding-bottom:6px;border-bottom:0.5px solid var(--b);margin-bottom:4px">
+    <div class="refuel-hdr" style="display:grid;grid-template-columns:72px 64px 54px 1fr 58px 52px 60px;gap:6px;padding-bottom:6px;border-bottom:0.5px solid var(--b);margin-bottom:4px">
       <span style="font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.06em">Date</span>
       <span style="font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.06em">Miles</span>
       <span style="font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.06em">Gallons</span>
