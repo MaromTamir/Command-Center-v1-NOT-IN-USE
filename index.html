@@ -274,6 +274,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
   .refuel-date,.refuel-miles,.refuel-gal,.refuel-cost,.refuel-ppg{width:auto}
   .odo-bar{gap:10px}
 }
+.hdr-right{display:flex;align-items:center;gap:10px}
+.welcome{background:var(--teal-l);border:0.5px solid var(--teal);border-radius:var(--rxl);padding:12px 16px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--teal-d)}
+.welcome-acts{display:flex;gap:6px;flex-wrap:wrap}
+.data-note{font-size:11px;color:var(--t2);margin-bottom:12px}
+.data-acts{display:flex;flex-direction:column;gap:7px}
+.danger-btn{color:var(--coral);border-color:var(--coral)}
 </style>
 </head>
 <body>
@@ -284,7 +290,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
     <div class="avatar">T</div>
     <div><h1>Command Center</h1><p class="sub" id="greeting">…</p></div>
   </div>
-  <div><div class="clock" id="clock">--:--:--</div><div class="datelbl" id="dlbl"></div></div>
+  <div class="hdr-right">
+    <div><div class="clock" id="clock">--:--:--</div><div class="datelbl" id="dlbl"></div></div>
+    <button type="button" class="pact hdr-data" onclick="openModal('data')" aria-label="Data: export, import, demo, clear">Data</button>
+  </div>
 </header>
 
 <!-- TABS -->
@@ -302,6 +311,15 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
     <div class="spill"><div class="sdot" style="background:var(--teal)"></div><span id="s-habits">—</span></div>
     <div class="spill"><div class="sdot" style="background:var(--blue)"></div><span id="s-proj">—</span></div>
     <div class="spill"><div class="sdot" style="background:var(--amber)"></div><span id="s-mrr">—</span></div>
+  </div>
+
+  <!-- Empty-state welcome -->
+  <div class="welcome" id="welcome" style="display:none">
+    <div><strong>Welcome!</strong> Everything starts empty and is saved only on this device. Add your own entries, or try it with sample numbers.</div>
+    <div class="welcome-acts">
+      <button type="button" class="btn btnp" onclick="loadDemo()">Load demo data</button>
+      <button type="button" class="btn" onclick="document.getElementById('imp-file').click()">Import backup</button>
+    </div>
   </div>
 
   <!-- Daily Inspiration -->
@@ -598,6 +616,21 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
   </div>
 </div>
 
+<!-- DATA -->
+<div class="ov" id="ov-data" onclick="bgClose(event,'data')">
+  <div class="modal"><h3>Your Data</h3>
+    <p class="data-note">All data is stored only in this browser on this device. Export a backup regularly; import it to restore or move to another device.</p>
+    <div class="data-acts">
+      <button type="button" class="btn btnp" onclick="exportData()">Export backup (JSON)</button>
+      <button type="button" class="btn" onclick="document.getElementById('imp-file').click()">Import backup…</button>
+      <button type="button" class="btn" onclick="loadDemo()">Load demo data</button>
+      <button type="button" class="btn danger-btn" onclick="clearAll()">Clear all data</button>
+    </div>
+    <input type="file" id="imp-file" accept="application/json,.json" style="display:none" onchange="importFile(this)">
+    <div class="macts"><button type="button" class="btn" onclick="closeModal('data')">Close</button></div>
+  </div>
+</div>
+
 <!-- NUT TARGETS -->
 <div class="ov" id="ov-nuttar" onclick="bgClose(event,'nuttar')">
   <div class="modal"><h3>Daily Nutrition Targets</h3>
@@ -763,93 +796,204 @@ function toggleAnswer(){
 }
 
 /* ══ DATA ═══════════════════════════════════════════ */
+const STORE_KEY='cc_v4';
+/* Empty starting state. Every section is listed so older saves can be filled in. */
 const DEFS={
   lastDate:'',
-  metrics:{mrr:4200,leads:18,customers:34,growth:8.5,history:[2100,2600,2900,3400,3800,4200],histLabels:['Dec','Jan','Feb','Mar','Apr','May']},
-  finance:{networth:42000,monthly_income:4200,goals:[
+  metrics:{mrr:0,leads:0,customers:0,growth:0,history:[]}, /* history: [{month:'YYYY-MM',mrr}] */
+  finance:{networth:0,monthly_income:0,goals:[
+    {label:'Monthly Revenue Target',current:0,target:0,color:'teal'},
+    {label:'Annual Savings Goal',current:0,target:0,color:'blue'},
+    {label:'Monthly Expenses Budget',current:0,target:0,color:'amber'}
+  ]},
+  projects:[],
+  habits:[],
+  personal:{income:[],expenses:[],investments:[]},
+  tracker:[],
+  nutrition:{targets:{calories:2200,protein:150,carbs:250,fat:70,sugar:40},meals:[],workouts:[]},
+  gas:{startOdometer:0,refuels:[]}
+};
+function clone(o){return JSON.parse(JSON.stringify(o));}
+function monthKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
+function monthsAgo(k){const n=new Date();return new Date(n.getFullYear(),n.getMonth()-k,1);}
+
+/* Sample data, only loaded on request ("Load demo data"). */
+function demoData(){
+  const d=clone(DEFS);
+  d.lastDate=todayISO();
+  d.metrics={mrr:4200,leads:18,customers:34,growth:8.5,
+    history:[2100,2600,2900,3400,3800,4200].map((v,i)=>({month:monthKey(monthsAgo(5-i)),mrr:v}))};
+  d.finance={networth:42000,monthly_income:4200,goals:[
     {label:'Monthly Revenue Target',current:4200,target:6000,color:'teal'},
     {label:'Annual Savings Goal',current:18500,target:25000,color:'blue'},
-    {label:'Monthly Expenses Budget',current:2700,target:3500,color:'amber'}
-  ]},
-  projects:[
-    {name:'Command Center',pct:90,color:'teal'},
-    {name:'SaaS MVP',pct:45,color:'blue'},
-    {name:'Content Pipeline',pct:20,color:'amber'}
-  ],
-  habits:[
-    {name:'Morning workout',streak:12,done:false},
-    {name:'Read 30 min',streak:7,done:false},
-    {name:'Meditate',streak:3,done:false},
-    {name:'Cold shower',streak:5,done:false}
-  ],
-  personal:{
-    income:[
-      {name:'Salary',amount:3500,type:'Salary',color:'teal'},
-      {name:'Freelance',amount:1200,type:'Freelance',color:'blue'},
-      {name:'Side project',amount:500,type:'Side hustle',color:'amber'}
-    ],
-    expenses:[
-      {name:'Rent',amount:1400,cat:'housing'},
-      {name:'Groceries',amount:320,cat:'food'},
-      {name:'Subscriptions',amount:45,cat:'subs'},
-      {name:'Eating out',amount:200,cat:'food'},
-      {name:'Transport',amount:120,cat:'transport'},
-      {name:'Gym',amount:50,cat:'health'},
-      {name:'Clothes',amount:150,cat:'clothes'}
-    ],
-    investments:[
-      {ticker:'ETF',name:'Index Funds',value:18000,cost:14000,color:'teal'},
-      {ticker:'BTC',name:'Bitcoin',value:8500,cost:6000,color:'amber'},
-      {ticker:'AAPL',name:'Apple',value:4200,cost:3800,color:'blue'},
-      {ticker:'CASH',name:'Savings',value:6000,cost:6000,color:'green'}
-    ]
-  },
-  tracker:[
-    {name:'SaaS MVP',desc:'Subscription productivity tool',stage:3,priority:'high',target:'2026-08-01',notes:'Auth and billing complete'},
-    {name:'Mobile App',desc:'iOS companion app',stage:1,priority:'med',target:'2026-11-01',notes:'Design phase'},
-    {name:'Chrome Extension',desc:'Productivity enhancer',stage:2,priority:'low',target:'2026-12-01',notes:''}
-  ],
-  nutrition:{
-    targets:{calories:2200,protein:150,carbs:250,fat:70,sugar:40},
-    meals:[],
-    workouts:[]
-  },
-  gas:{
-    startOdometer:0,
-    refuels:[]
-  }
-};
-
-function load(){
-  try{
-    const r=localStorage.getItem('cc_v4');
-    if(r){
-      const p=JSON.parse(r);
-      if(!p.tracker) p.tracker=JSON.parse(JSON.stringify(DEFS.tracker));
-      if(!p.nutrition) p.nutrition=JSON.parse(JSON.stringify(DEFS.nutrition));
-      if(!p.personal) p.personal=JSON.parse(JSON.stringify(DEFS.personal));
-      if(!p.gas) p.gas=JSON.parse(JSON.stringify(DEFS.gas));
-      return p;
-    }
-  }catch(e){}
-  return JSON.parse(JSON.stringify(DEFS));
+    {label:'Monthly Expenses Budget',current:2700,target:3500,color:'amber'}]};
+  d.projects=[{name:'Command Center',pct:90,color:'teal'},{name:'SaaS MVP',pct:45,color:'blue'},{name:'Content Pipeline',pct:20,color:'amber'}];
+  d.habits=[{name:'Morning workout',streak:12,done:false},{name:'Read 30 min',streak:7,done:false},{name:'Meditate',streak:3,done:false},{name:'Cold shower',streak:5,done:false}];
+  d.personal={
+    income:[{name:'Salary',amount:3500,type:'Salary',color:'teal'},{name:'Freelance',amount:1200,type:'Freelance',color:'blue'},{name:'Side project',amount:500,type:'Side hustle',color:'amber'}],
+    expenses:[{name:'Rent',amount:1400,cat:'housing'},{name:'Groceries',amount:320,cat:'food'},{name:'Subscriptions',amount:45,cat:'subs'},{name:'Eating out',amount:200,cat:'food'},{name:'Transport',amount:120,cat:'transport'},{name:'Gym',amount:50,cat:'health'},{name:'Clothes',amount:150,cat:'clothes'}],
+    investments:[{ticker:'ETF',name:'Index Funds',value:18000,cost:14000,color:'teal'},{ticker:'BTC',name:'Bitcoin',value:8500,cost:6000,color:'amber'},{ticker:'AAPL',name:'Apple',value:4200,cost:3800,color:'blue'},{ticker:'CASH',name:'Savings',value:6000,cost:6000,color:'green'}]};
+  const ahead=k=>{const n=new Date();return isoDay(new Date(n.getFullYear(),n.getMonth()+k,1));};
+  d.tracker=[{name:'SaaS MVP',desc:'Subscription productivity tool',stage:3,priority:'high',target:ahead(1),notes:'Auth and billing complete'},
+    {name:'Mobile App',desc:'iOS companion app',stage:1,priority:'med',target:ahead(3),notes:'Design phase'},
+    {name:'Chrome Extension',desc:'Productivity enhancer',stage:2,priority:'low',target:ahead(4),notes:''}];
+  return d;
 }
-function save(){localStorage.setItem('cc_v4',JSON.stringify(D));}
+
+function isObj(v){return v!==null&&typeof v==='object'&&!Array.isArray(v);}
+/* Fill in any missing/wrong-typed keys from the defaults, recursively. Extra keys are kept. */
+function mergeDefaults(def,val){
+  if(Array.isArray(def))return Array.isArray(val)?val:clone(def);
+  if(isObj(def)){
+    const out=isObj(val)?val:{};
+    for(const k of Object.keys(def))out[k]=mergeDefaults(def[k],out[k]);
+    return out;
+  }
+  if(typeof def==='number')return typeof val==='number'&&isFinite(val)?val:def;
+  if(typeof def==='string')return typeof val==='string'?val:def;
+  return val===undefined?def:val;
+}
+function normalize(p){
+  const d=mergeDefaults(DEFS,p);
+  /* Old format: history was a list of numbers plus fixed histLabels. Assign them to
+     the most recent months, ending with the current one. */
+  const h=d.metrics.history;
+  if(h.length&&typeof h[0]==='number')d.metrics.history=h.map((v,i)=>({month:monthKey(monthsAgo(h.length-1-i)),mrr:v}));
+  d.metrics.history=d.metrics.history.filter(x=>isObj(x)&&/^\d{4}-\d{2}$/.test(x.month)&&typeof x.mrr==='number');
+  delete d.metrics.histLabels;
+  /* Old lastDate was a toDateString() value. */
+  if(d.lastDate&&!/^\d{4}-\d{2}-\d{2}$/.test(d.lastDate)){const t=new Date(d.lastDate);d.lastDate=isNaN(t)?'':isoDay(t);}
+  return d;
+}
+
+let loadWarning='';
+let saveBlocked=false;
+function load(){
+  let raw=null;
+  try{raw=localStorage.getItem(STORE_KEY);}catch(e){loadWarning='Local storage is not available, so changes will not be saved.';saveBlocked=true;return clone(DEFS);}
+  if(!raw)return clone(DEFS);
+  try{
+    const p=JSON.parse(raw);
+    if(!isObj(p))throw new Error('not an object');
+    return normalize(p);
+  }catch(e){
+    const key=STORE_KEY+'_corrupt_'+Date.now();
+    try{
+      localStorage.setItem(key,raw);
+      loadWarning='Your saved data could not be read. A copy of it was kept in local storage under "'+key+'". Starting with empty data.';
+    }catch(e2){
+      saveBlocked=true;
+      loadWarning='Your saved data could not be read and no backup copy could be made, so nothing will be saved this session (to avoid overwriting it). Export or clear data to continue.';
+    }
+    return clone(DEFS);
+  }
+}
+function save(){
+  if(saveBlocked)return false;
+  try{localStorage.setItem(STORE_KEY,JSON.stringify(D));return true;}
+  catch(e){
+    const quota=e&&(e.name==='QuotaExceededError'||e.name==='NS_ERROR_DOM_QUOTA_REACHED'||e.code===22);
+    alert(quota?'Storage is full, so this change was not saved. Export your data, then delete old entries.':'Could not save your data: '+(e&&e.message||e));
+    return false;
+  }
+}
 let D=load();
 
-/* Day reset */
-(function(){
-  const today=new Date().toDateString();
+/* Day rollover: a streak counts consecutive days the habit was done. If a whole day
+   was skipped (app not opened, or habit not done), the streak resets to 0. */
+function dayRollover(){
+  const today=todayISO();
   if(D.lastDate&&D.lastDate!==today){
-    D.habits.forEach(h=>{if(h.done)h.streak=(h.streak||0)+1;else h.streak=0;h.done=false;});
+    const gap=Math.round((parseDay(today)-parseDay(D.lastDate))/864e5);
+    D.habits.forEach(h=>{
+      if(gap===1&&h.done)h.streak=(h.streak||0)+1;
+      else if(gap>=1)h.streak=0;
+      h.done=false;
+    });
   }
+  const changed=D.lastDate!==today;
   D.lastDate=today;
-  save();
-})();
+  if(changed)save();
+  return changed;
+}
+dayRollover();
+
+/* Ask the browser not to evict our storage (best effort). */
+if(navigator.storage&&navigator.storage.persist){navigator.storage.persisted().then(p=>p||navigator.storage.persist()).catch(()=>{});}
+
+/* ══ BACKUP: EXPORT / IMPORT / DEMO / CLEAR ═════════════ */
+function exportData(){
+  const payload={app:'command-center',version:1,exportedAt:new Date().toISOString(),data:D};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='command-center-'+todayISO()+'.json';
+  document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},0);
+}
+const KNOWN=['metrics','finance','projects','habits','personal','tracker','nutrition','gas'];
+/* Returns {data} or {error}. Accepts an export file or a raw saved object. */
+function validateImport(text){
+  let p;
+  try{p=JSON.parse(text);}catch(e){return{error:'The file is not valid JSON.'};}
+  if(isObj(p)&&p.app==='command-center'&&isObj(p.data))p=p.data;
+  if(!isObj(p))return{error:'The file does not contain Command Center data.'};
+  if(!KNOWN.some(k=>k in p))return{error:'The file does not contain any Command Center sections.'};
+  const arrays=[['projects'],['habits'],['tracker'],['personal','income'],['personal','expenses'],['personal','investments'],['nutrition','meals'],['nutrition','workouts'],['gas','refuels']];
+  for(const path of arrays){
+    let v=p;for(const k of path){v=isObj(v)?v[k]:undefined;}
+    if(v!==undefined&&!Array.isArray(v))return{error:'"'+path.join('.')+'" should be a list.'};
+  }
+  for(const k of ['metrics','finance','personal','nutrition','gas'])if(k in p&&!isObj(p[k]))return{error:'"'+k+'" has the wrong format.'};
+  return{data:normalize(p)};
+}
+function countItems(d){
+  return d.projects.length+d.habits.length+d.tracker.length+d.personal.income.length+d.personal.expenses.length+
+    d.personal.investments.length+d.nutrition.meals.length+d.nutrition.workouts.length+d.gas.refuels.length;
+}
+function importFile(input){
+  const f=input.files&&input.files[0];input.value='';
+  if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{
+    const r=validateImport(String(rd.result));
+    if(r.error){alert('Import failed: '+r.error);return;}
+    if(!confirm('Replace ALL current data with "'+f.name+'" ('+countItems(r.data)+' items)? This cannot be undone. Export first if you want a backup.'))return;
+    replaceData(r.data);
+    closeModal('data');
+  };
+  rd.onerror=()=>alert('Could not read the file.');
+  rd.readAsText(f);
+}
+function replaceData(d){
+  saveBlocked=false;
+  D=d;D.lastDate=D.lastDate||todayISO();dayRollover();
+  save();renderAll();
+}
+function loadDemo(){
+  if(hasData()&&!confirm('Replace your current data with demo data? This cannot be undone.'))return;
+  replaceData(demoData());closeModal('data');
+}
+function clearAll(){
+  if(!confirm('Delete ALL data in this app on this device? This cannot be undone. Export first if you want a backup.'))return;
+  replaceData(clone(DEFS));closeModal('data');
+}
+function hasData(){
+  const m=D.metrics,f=D.finance;
+  return countItems(D)>0||m.mrr||m.leads||m.customers||m.history.length||f.networth||f.monthly_income||D.gas.startOdometer||f.goals.some(g=>g.current||g.target);
+}
+function renderAll(){
+  const inp=document.getElementById('odo-start-inp');if(inp)inp.value=D.gas.startOdometer>0?D.gas.startOdometer:'';
+  renderWelcome();renderMetrics();renderMRRChart();renderFinance();renderDProjects();renderHabits();updateSbar();
+  if(activeTab==='pf')renderPF();if(activeTab==='tracker')renderTracker();if(activeTab==='nut')renderNut();if(activeTab==='gas')renderGas();
+}
+function renderWelcome(){
+  const el=document.getElementById('welcome');if(el)el.style.display=hasData()?'none':'flex';
+}
 
 /* Clock */
 function tick(){
   const n=new Date();
+  if(D.lastDate&&D.lastDate!==todayISO()&&dayRollover()){renderHabits();updateSbar();if(activeTab==='nut')renderNut();}
   document.getElementById('clock').textContent=
     String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')+':'+String(n.getSeconds()).padStart(2,'0');
   const hr=n.getHours();
@@ -899,9 +1043,12 @@ function renderMetrics(){
     <span class="mbadge ${c.type}">${c.badge}</span></div>`).join('');
 }
 let mrrCI=null;
+const MONTHS_SHORT=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+/* 'YYYY-MM' -> 'Oct' (or "Oct '25" when not the current year) */
+function monthLabel(k){const[y,m]=k.split('-').map(Number);return MONTHS_SHORT[m-1]+(y!==new Date().getFullYear()?" '"+String(y).slice(2):'');}
 function renderMRRChart(){
   if(mrrCI){mrrCI.destroy();mrrCI=null;}
-  mrrCI=window.Chart&&new Chart(document.getElementById('mrrC'),{type:'line',data:{labels:D.metrics.histLabels,datasets:[{data:D.metrics.history,borderColor:'#1d9e75',backgroundColor:'rgba(29,158,117,.06)',borderWidth:1.5,pointRadius:2,pointBackgroundColor:'#1d9e75',fill:true,tension:.4}]},options:{responsive:true,maintainAspectRatio:false,animation:{duration:400},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'$'+c.parsed.y.toLocaleString()}}},scales:{x:{grid:{display:false},ticks:{font:{size:9},color:'#88877f'}},y:{grid:{color:'rgba(0,0,0,.04)',lineWidth:.5},ticks:{font:{size:9},color:'#88877f',callback:v=>'$'+(v>=1000?(v/1000).toFixed(0)+'k':v)},beginAtZero:false}}}});
+  mrrCI=window.Chart&&new Chart(document.getElementById('mrrC'),{type:'line',data:{labels:D.metrics.history.map(h=>monthLabel(h.month)),datasets:[{data:D.metrics.history.map(h=>h.mrr),borderColor:'#1d9e75',backgroundColor:'rgba(29,158,117,.06)',borderWidth:1.5,pointRadius:2,pointBackgroundColor:'#1d9e75',fill:true,tension:.4}]},options:{responsive:true,maintainAspectRatio:false,animation:{duration:400},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'$'+c.parsed.y.toLocaleString()}}},scales:{x:{grid:{display:false},ticks:{font:{size:9},color:'#88877f'}},y:{grid:{color:'rgba(0,0,0,.04)',lineWidth:.5},ticks:{font:{size:9},color:'#88877f',callback:v=>'$'+(v>=1000?(v/1000).toFixed(0)+'k':v)},beginAtZero:false}}}});
 }
 function renderFinance(){
   const f=D.finance;
@@ -909,7 +1056,7 @@ function renderFinance(){
     <div class="fc"><div class="flbl">Net Worth</div><div class="fval" style="color:var(--teal)">$${f.networth.toLocaleString()}</div></div>
     <div class="fc"><div class="flbl">Monthly Income</div><div class="fval">$${f.monthly_income.toLocaleString()}</div></div>`;
   document.getElementById('fgoals').innerHTML=f.goals.map(g=>{
-    const pct=Math.min(100,Math.round((g.current/g.target)*100));
+    const pct=g.target>0?Math.min(100,Math.round((g.current/g.target)*100)):0;
     return `<div class="gi"><div class="grow"><span class="gnm">${g.label}</span><span class="gvl">$${g.current.toLocaleString()} / $${g.target.toLocaleString()}</span></div>
     <div class="tr"><div class="fl fl-${g.color}" style="width:${pct}%"></div></div>
     <div class="gpct">${pct}%</div></div>`;
@@ -1233,10 +1380,11 @@ function saveForm(type){
     const mrr=parseFloat(getV('f-mrr'))||0;
     D.metrics.mrr=mrr;D.metrics.leads=parseInt(getV('f-leads'))||0;
     D.metrics.customers=parseInt(getV('f-customers'))||0;D.metrics.growth=parseFloat(getV('f-growth'))||0;
-    const h=D.metrics.history;h.push(mrr);if(h.length>6)h.shift();
-    const ml=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],now=new Date(),lb=[];
-    for(let k=h.length-1;k>=0;k--){const d=new Date(now);d.setMonth(now.getMonth()-k);lb.push(ml[d.getMonth()]);}
-    D.metrics.histLabels=lb;
+    /* One MRR point per calendar month: saving again this month updates this month's value. */
+    const mk=monthKey(new Date()),h=D.metrics.history,cur=h.find(x=>x.month===mk);
+    if(cur)cur.mrr=mrr;else h.push({month:mk,mrr});
+    h.sort((a,b)=>a.month<b.month?-1:1);
+    while(h.length>12)h.shift();
     save();closeModal(type);renderMetrics();renderMRRChart();updateSbar();return;
   }
   if(type==='fingoals'){
@@ -1466,7 +1614,8 @@ if('serviceWorker' in navigator){
 
 /* ══ INIT ════════════════════════════════════════════ */
 loadDaily();
-renderMetrics();renderMRRChart();renderFinance();renderDProjects();renderHabits();updateSbar();
+renderAll();
+if(loadWarning)setTimeout(()=>alert(loadWarning),0);
 </script>
 </body>
 </html>
