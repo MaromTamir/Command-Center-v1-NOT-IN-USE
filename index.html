@@ -15,7 +15,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cmd Center">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi" crossorigin="anonymous"></script>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
+<!-- Chart.js 4.5.0 vendored locally (sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi) so the app works offline -->
+<script src="vendor/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -256,6 +258,31 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
 .stage-sel{display:flex;gap:4px;flex-wrap:wrap}
 .stage-opt{padding:4px 10px;border:0.5px solid var(--bm);border-radius:100px;font-size:11px;cursor:pointer;background:var(--bg);color:var(--t2);font-family:inherit;transition:all .15s}
 .stage-opt.on{border-color:var(--blue);background:var(--blue-l);color:var(--blue-d)}
+.upd-banner{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:300;display:flex;align-items:center;gap:10px;background:var(--bg);border:0.5px solid var(--bm);border-radius:var(--rl);padding:8px 12px;font-size:12px;box-shadow:0 4px 16px rgba(0,0,0,.12)}
+
+/* RESPONSIVE (phones / narrow windows) */
+.g2>*,.g3>*,.proj-cards>*,.gas-sum>*,.pfsum>*,.nutsum>*{min-width:0}
+@media (max-width:700px){
+  .g2,.g3,.proj-cards{grid-template-columns:1fr}
+  .inspire-card{grid-template-columns:1fr;gap:10px}
+  .inspire-section{border-right:none;padding-right:0;padding-bottom:10px;border-bottom:0.5px solid var(--b)}
+  .inspire-section:last-child{border-bottom:none;padding-bottom:0}
+  .pfsum,.nutsum,.gas-sum{grid-template-columns:repeat(2,1fr)}
+  .tabs{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:0 0 auto}
+  .hdr{padding:10px 14px}
+  .refuel-hdr{display:none!important}
+  .refuel-item{flex-wrap:wrap;row-gap:4px}
+  .refuel-date,.refuel-miles,.refuel-gal,.refuel-cost,.refuel-ppg{width:auto}
+  .odo-bar{gap:10px}
+}
+.hdr-right{display:flex;align-items:center;gap:10px}
+.welcome{background:var(--teal-l);border:0.5px solid var(--teal);border-radius:var(--rxl);padding:12px 16px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--teal-d)}
+.welcome-acts{display:flex;gap:6px;flex-wrap:wrap}
+.data-note{font-size:11px;color:var(--t2);margin-bottom:12px}
+.data-acts{display:flex;flex-direction:column;gap:7px}
+.danger-btn{color:var(--coral);border-color:var(--coral)}
 </style>
 </head>
 <body>
@@ -266,7 +293,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
     <div class="avatar">T</div>
     <div><h1>Command Center</h1><p class="sub" id="greeting">…</p></div>
   </div>
-  <div><div class="clock" id="clock">--:--:--</div><div class="datelbl" id="dlbl"></div></div>
+  <div class="hdr-right">
+    <div><div class="clock" id="clock">--:--:--</div><div class="datelbl" id="dlbl"></div></div>
+    <button type="button" class="pact hdr-data" onclick="openModal('data')" aria-label="Data: export, import, demo, clear">Data</button>
+  </div>
 </header>
 
 <!-- TABS -->
@@ -284,6 +314,15 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
     <div class="spill"><div class="sdot" style="background:var(--teal)"></div><span id="s-habits">—</span></div>
     <div class="spill"><div class="sdot" style="background:var(--blue)"></div><span id="s-proj">—</span></div>
     <div class="spill"><div class="sdot" style="background:var(--amber)"></div><span id="s-mrr">—</span></div>
+  </div>
+
+  <!-- Empty-state welcome -->
+  <div class="welcome" id="welcome" style="display:none">
+    <div><strong>Welcome!</strong> Everything starts empty and is saved only on this device. Add your own entries, or try it with sample numbers.</div>
+    <div class="welcome-acts">
+      <button type="button" class="btn btnp" onclick="loadDemo()">Load demo data</button>
+      <button type="button" class="btn" onclick="document.getElementById('imp-file').click()">Import backup</button>
+    </div>
   </div>
 
   <!-- Daily Inspiration -->
@@ -428,7 +467,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
       <span class="ptitle">Refuel Log</span>
       <button class="pact" onclick="openForm('refuel',-1)">+ Log refuel</button>
     </div>
-    <div style="display:grid;grid-template-columns:72px 64px 54px 1fr 58px 52px 60px;gap:6px;padding-bottom:6px;border-bottom:0.5px solid var(--b);margin-bottom:4px">
+    <div class="refuel-hdr" style="display:grid;grid-template-columns:72px 64px 54px 1fr 58px 52px 60px;gap:6px;padding-bottom:6px;border-bottom:0.5px solid var(--b);margin-bottom:4px">
       <span style="font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.06em">Date</span>
       <span style="font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.06em">Miles</span>
       <span style="font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.06em">Gallons</span>
@@ -580,6 +619,21 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
   </div>
 </div>
 
+<!-- DATA -->
+<div class="ov" id="ov-data" onclick="bgClose(event,'data')">
+  <div class="modal"><h3>Your Data</h3>
+    <p class="data-note">All data is stored only in this browser on this device. Export a backup regularly; import it to restore or move to another device.</p>
+    <div class="data-acts">
+      <button type="button" class="btn btnp" onclick="exportData()">Export backup (JSON)</button>
+      <button type="button" class="btn" onclick="document.getElementById('imp-file').click()">Import backup…</button>
+      <button type="button" class="btn" onclick="loadDemo()">Load demo data</button>
+      <button type="button" class="btn danger-btn" onclick="clearAll()">Clear all data</button>
+    </div>
+    <input type="file" id="imp-file" accept="application/json,.json" style="display:none" onchange="importFile(this)">
+    <div class="macts"><button type="button" class="btn" onclick="closeModal('data')">Close</button></div>
+  </div>
+</div>
+
 <!-- NUT TARGETS -->
 <div class="ov" id="ov-nuttar" onclick="bgClose(event,'nuttar')">
   <div class="modal"><h3>Daily Nutrition Targets</h3>
@@ -591,6 +645,20 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
 </div>
 
 <script>
+/* ══ ESCAPING ══════════════════════════════════════ */
+/* Everything the user types (or imports) goes through esc() before it is put into HTML. */
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+/* ══ DATES ═════════════════════════════════════════ */
+/* Dates are stored as 'YYYY-MM-DD'. new Date('YYYY-MM-DD') would read them as
+   UTC midnight (the previous evening in US time zones), so parse as local. */
+function parseDay(s){
+  if(typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)){const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);}
+  return new Date(s);
+}
+function isoDay(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function todayISO(){return isoDay(new Date());}
+
 /* ══ CONSTANTS ══════════════════════════════════════ */
 const CM = {
   teal:{h:'#1d9e75',l:'#e1f5ee',d:'#0f6e56'},
@@ -735,93 +803,218 @@ function toggleAnswer(){
 }
 
 /* ══ DATA ═══════════════════════════════════════════ */
+const STORE_KEY='cc_v4';
+/* Empty starting state. Every section is listed so older saves can be filled in. */
 const DEFS={
   lastDate:'',
-  metrics:{mrr:4200,leads:18,customers:34,growth:8.5,history:[2100,2600,2900,3400,3800,4200],histLabels:['Dec','Jan','Feb','Mar','Apr','May']},
-  finance:{networth:42000,monthly_income:4200,goals:[
+  metrics:{mrr:0,leads:0,customers:0,growth:0,history:[]}, /* history: [{month:'YYYY-MM',mrr}] */
+  finance:{networth:0,monthly_income:0,goals:[
+    {label:'Monthly Revenue Target',current:0,target:0,color:'teal'},
+    {label:'Annual Savings Goal',current:0,target:0,color:'blue'},
+    {label:'Monthly Expenses Budget',current:0,target:0,color:'amber'}
+  ]},
+  projects:[],
+  habits:[],
+  personal:{income:[],expenses:[],investments:[]},
+  tracker:[],
+  nutrition:{targets:{calories:2200,protein:150,carbs:250,fat:70,sugar:40},meals:[],workouts:[]},
+  gas:{startOdometer:0,refuels:[]}
+};
+function clone(o){return JSON.parse(JSON.stringify(o));}
+function monthKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
+function monthsAgo(k){const n=new Date();return new Date(n.getFullYear(),n.getMonth()-k,1);}
+
+/* Sample data, only loaded on request ("Load demo data"). */
+function demoData(){
+  const d=clone(DEFS);
+  d.lastDate=todayISO();
+  d.metrics={mrr:4200,leads:18,customers:34,growth:8.5,
+    history:[2100,2600,2900,3400,3800,4200].map((v,i)=>({month:monthKey(monthsAgo(5-i)),mrr:v}))};
+  d.finance={networth:42000,monthly_income:4200,goals:[
     {label:'Monthly Revenue Target',current:4200,target:6000,color:'teal'},
     {label:'Annual Savings Goal',current:18500,target:25000,color:'blue'},
-    {label:'Monthly Expenses Budget',current:2700,target:3500,color:'amber'}
-  ]},
-  projects:[
-    {name:'Command Center',pct:90,color:'teal'},
-    {name:'SaaS MVP',pct:45,color:'blue'},
-    {name:'Content Pipeline',pct:20,color:'amber'}
-  ],
-  habits:[
-    {name:'Morning workout',streak:12,done:false},
-    {name:'Read 30 min',streak:7,done:false},
-    {name:'Meditate',streak:3,done:false},
-    {name:'Cold shower',streak:5,done:false}
-  ],
-  personal:{
-    income:[
-      {name:'Salary',amount:3500,type:'Salary',color:'teal'},
-      {name:'Freelance',amount:1200,type:'Freelance',color:'blue'},
-      {name:'Side project',amount:500,type:'Side hustle',color:'amber'}
-    ],
-    expenses:[
-      {name:'Rent',amount:1400,cat:'housing'},
-      {name:'Groceries',amount:320,cat:'food'},
-      {name:'Subscriptions',amount:45,cat:'subs'},
-      {name:'Eating out',amount:200,cat:'food'},
-      {name:'Transport',amount:120,cat:'transport'},
-      {name:'Gym',amount:50,cat:'health'},
-      {name:'Clothes',amount:150,cat:'clothes'}
-    ],
-    investments:[
-      {ticker:'ETF',name:'Index Funds',value:18000,cost:14000,color:'teal'},
-      {ticker:'BTC',name:'Bitcoin',value:8500,cost:6000,color:'amber'},
-      {ticker:'AAPL',name:'Apple',value:4200,cost:3800,color:'blue'},
-      {ticker:'CASH',name:'Savings',value:6000,cost:6000,color:'green'}
-    ]
-  },
-  tracker:[
-    {name:'SaaS MVP',desc:'Subscription productivity tool',stage:3,priority:'high',target:'2026-08-01',notes:'Auth and billing complete'},
-    {name:'Mobile App',desc:'iOS companion app',stage:1,priority:'med',target:'2026-11-01',notes:'Design phase'},
-    {name:'Chrome Extension',desc:'Productivity enhancer',stage:2,priority:'low',target:'2026-12-01',notes:''}
-  ],
-  nutrition:{
-    targets:{calories:2200,protein:150,carbs:250,fat:70,sugar:40},
-    meals:[],
-    workouts:[]
-  },
-  gas:{
-    startOdometer:0,
-    refuels:[]
-  }
-};
-
-function load(){
-  try{
-    const r=localStorage.getItem('cc_v4');
-    if(r){
-      const p=JSON.parse(r);
-      if(!p.tracker) p.tracker=JSON.parse(JSON.stringify(DEFS.tracker));
-      if(!p.nutrition) p.nutrition=JSON.parse(JSON.stringify(DEFS.nutrition));
-      if(!p.personal) p.personal=JSON.parse(JSON.stringify(DEFS.personal));
-      if(!p.gas) p.gas=JSON.parse(JSON.stringify(DEFS.gas));
-      return p;
-    }
-  }catch(e){}
-  return JSON.parse(JSON.stringify(DEFS));
+    {label:'Monthly Expenses Budget',current:2700,target:3500,color:'amber'}]};
+  d.projects=[{name:'Command Center',pct:90,color:'teal'},{name:'SaaS MVP',pct:45,color:'blue'},{name:'Content Pipeline',pct:20,color:'amber'}];
+  d.habits=[{name:'Morning workout',streak:12,done:false},{name:'Read 30 min',streak:7,done:false},{name:'Meditate',streak:3,done:false},{name:'Cold shower',streak:5,done:false}];
+  d.personal={
+    income:[{name:'Salary',amount:3500,type:'Salary',color:'teal'},{name:'Freelance',amount:1200,type:'Freelance',color:'blue'},{name:'Side project',amount:500,type:'Side hustle',color:'amber'}],
+    expenses:[{name:'Rent',amount:1400,cat:'housing'},{name:'Groceries',amount:320,cat:'food'},{name:'Subscriptions',amount:45,cat:'subs'},{name:'Eating out',amount:200,cat:'food'},{name:'Transport',amount:120,cat:'transport'},{name:'Gym',amount:50,cat:'health'},{name:'Clothes',amount:150,cat:'clothes'}],
+    investments:[{ticker:'ETF',name:'Index Funds',value:18000,cost:14000,color:'teal'},{ticker:'BTC',name:'Bitcoin',value:8500,cost:6000,color:'amber'},{ticker:'AAPL',name:'Apple',value:4200,cost:3800,color:'blue'},{ticker:'CASH',name:'Savings',value:6000,cost:6000,color:'green'}]};
+  const ahead=k=>{const n=new Date();return isoDay(new Date(n.getFullYear(),n.getMonth()+k,1));};
+  d.tracker=[{name:'SaaS MVP',desc:'Subscription productivity tool',stage:3,priority:'high',target:ahead(1),notes:'Auth and billing complete'},
+    {name:'Mobile App',desc:'iOS companion app',stage:1,priority:'med',target:ahead(3),notes:'Design phase'},
+    {name:'Chrome Extension',desc:'Productivity enhancer',stage:2,priority:'low',target:ahead(4),notes:''}];
+  return d;
 }
-function save(){localStorage.setItem('cc_v4',JSON.stringify(D));}
+
+function isObj(v){return v!==null&&typeof v==='object'&&!Array.isArray(v);}
+/* Fill in any missing/wrong-typed keys from the defaults, recursively. Extra keys are kept. */
+function mergeDefaults(def,val){
+  if(Array.isArray(def))return Array.isArray(val)?val:clone(def);
+  if(isObj(def)){
+    const out=isObj(val)?val:{};
+    for(const k of Object.keys(def))out[k]=mergeDefaults(def[k],out[k]);
+    return out;
+  }
+  if(typeof def==='number')return typeof val==='number'&&isFinite(val)?val:def;
+  if(typeof def==='string')return typeof val==='string'?val:def;
+  return val===undefined?def:val;
+}
+function normalize(p){
+  const d=mergeDefaults(DEFS,p);
+  /* Old format: history was a list of numbers plus fixed histLabels. Assign them to
+     the most recent months, ending with the current one. */
+  const h=d.metrics.history;
+  if(h.length&&typeof h[0]==='number')d.metrics.history=h.map((v,i)=>({month:monthKey(monthsAgo(h.length-1-i)),mrr:v}));
+  d.metrics.history=d.metrics.history.filter(x=>isObj(x)&&/^\d{4}-\d{2}$/.test(x.month)&&typeof x.mrr==='number');
+  delete d.metrics.histLabels;
+  /* Coerce every list item to the expected shape (protects against bad imports). */
+  const S=v=>typeof v==='string'?v:(v==null?'':String(v)), N=v=>{const x=Number(v);return isFinite(x)?x:0;};
+  const fix=(arr,f)=>arr.filter(isObj).map(f);
+  d.finance.goals=fix(d.finance.goals,g=>({label:S(g.label),current:N(g.current),target:N(g.target),color:S(g.color)}));
+  d.projects=fix(d.projects,x=>({name:S(x.name),pct:Math.min(100,Math.max(0,N(x.pct))),color:S(x.color)}));
+  d.habits=fix(d.habits,x=>({name:S(x.name),streak:Math.max(0,Math.floor(N(x.streak))),done:!!x.done}));
+  d.personal.income=fix(d.personal.income,x=>({name:S(x.name),amount:N(x.amount),type:S(x.type),color:S(x.color)}));
+  d.personal.expenses=fix(d.personal.expenses,x=>({name:S(x.name),amount:N(x.amount),cat:S(x.cat)}));
+  d.personal.investments=fix(d.personal.investments,x=>({ticker:S(x.ticker),name:S(x.name),value:N(x.value),cost:N(x.cost),color:S(x.color)}));
+  d.tracker=fix(d.tracker,x=>({name:S(x.name),desc:S(x.desc),stage:Math.min(STAGES.length-1,Math.max(0,Math.floor(N(x.stage)))),priority:S(x.priority),target:S(x.target),notes:S(x.notes)}));
+  d.nutrition.meals=fix(d.nutrition.meals,x=>({name:S(x.name),type:S(x.type)||'Meal',cal:N(x.cal),pro:N(x.pro),carb:N(x.carb),fat:N(x.fat),sug:N(x.sug),date:S(x.date)}));
+  d.nutrition.workouts=fix(d.nutrition.workouts,x=>({name:S(x.name),area:S(x.area)||'full',date:S(x.date),notes:S(x.notes),
+    exercises:(Array.isArray(x.exercises)?x.exercises:[]).filter(isObj).map(e=>({name:S(e.name),sets:N(e.sets),reps:N(e.reps),weight:N(e.weight)}))}));
+  d.gas.refuels=fix(d.gas.refuels,x=>({date:S(x.date),gallons:N(x.gallons),cost:N(x.cost),miles:N(x.miles)}));
+  /* Old lastDate was a toDateString() value. */
+  if(d.lastDate&&!/^\d{4}-\d{2}-\d{2}$/.test(d.lastDate)){const t=new Date(d.lastDate);d.lastDate=isNaN(t)?'':isoDay(t);}
+  return d;
+}
+
+let loadWarning='';
+let saveBlocked=false;
+function load(){
+  let raw=null;
+  try{raw=localStorage.getItem(STORE_KEY);}catch(e){loadWarning='Local storage is not available, so changes will not be saved.';saveBlocked=true;return clone(DEFS);}
+  if(!raw)return clone(DEFS);
+  try{
+    const p=JSON.parse(raw);
+    if(!isObj(p))throw new Error('not an object');
+    return normalize(p);
+  }catch(e){
+    const key=STORE_KEY+'_corrupt_'+Date.now();
+    try{
+      localStorage.setItem(key,raw);
+      loadWarning='Your saved data could not be read. A copy of it was kept in local storage under "'+key+'". Starting with empty data.';
+    }catch(e2){
+      saveBlocked=true;
+      loadWarning='Your saved data could not be read and no backup copy could be made, so nothing will be saved this session (to avoid overwriting it). Export or clear data to continue.';
+    }
+    return clone(DEFS);
+  }
+}
+function save(){
+  if(saveBlocked)return false;
+  try{localStorage.setItem(STORE_KEY,JSON.stringify(D));return true;}
+  catch(e){
+    const quota=e&&(e.name==='QuotaExceededError'||e.name==='NS_ERROR_DOM_QUOTA_REACHED'||e.code===22);
+    alert(quota?'Storage is full, so this change was not saved. Export your data, then delete old entries.':'Could not save your data: '+(e&&e.message||e));
+    return false;
+  }
+}
 let D=load();
 
-/* Day reset */
-(function(){
-  const today=new Date().toDateString();
+/* Day rollover: a streak counts consecutive days the habit was done. If a whole day
+   was skipped (app not opened, or habit not done), the streak resets to 0. */
+function dayRollover(){
+  const today=todayISO();
   if(D.lastDate&&D.lastDate!==today){
-    D.habits.forEach(h=>{if(h.done)h.streak=(h.streak||0)+1;else h.streak=0;h.done=false;});
+    const gap=Math.round((parseDay(today)-parseDay(D.lastDate))/864e5);
+    D.habits.forEach(h=>{
+      if(gap===1&&h.done)h.streak=(h.streak||0)+1;
+      else if(gap>=1)h.streak=0;
+      h.done=false;
+    });
   }
+  const changed=D.lastDate!==today;
   D.lastDate=today;
-  save();
-})();
+  if(changed)save();
+  return changed;
+}
+dayRollover();
+
+/* Ask the browser not to evict our storage (best effort). */
+if(navigator.storage&&navigator.storage.persist){navigator.storage.persisted().then(p=>p||navigator.storage.persist()).catch(()=>{});}
+
+/* ══ BACKUP: EXPORT / IMPORT / DEMO / CLEAR ═════════════ */
+function exportData(){
+  const payload={app:'command-center',version:1,exportedAt:new Date().toISOString(),data:D};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='command-center-'+todayISO()+'.json';
+  document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},0);
+}
+const KNOWN=['metrics','finance','projects','habits','personal','tracker','nutrition','gas'];
+/* Returns {data} or {error}. Accepts an export file or a raw saved object. */
+function validateImport(text){
+  let p;
+  try{p=JSON.parse(text);}catch(e){return{error:'The file is not valid JSON.'};}
+  if(isObj(p)&&p.app==='command-center'&&isObj(p.data))p=p.data;
+  if(!isObj(p))return{error:'The file does not contain Command Center data.'};
+  if(!KNOWN.some(k=>k in p))return{error:'The file does not contain any Command Center sections.'};
+  const arrays=[['projects'],['habits'],['tracker'],['personal','income'],['personal','expenses'],['personal','investments'],['nutrition','meals'],['nutrition','workouts'],['gas','refuels']];
+  for(const path of arrays){
+    let v=p;for(const k of path){v=isObj(v)?v[k]:undefined;}
+    if(v!==undefined&&!Array.isArray(v))return{error:'"'+path.join('.')+'" should be a list.'};
+  }
+  for(const k of ['metrics','finance','personal','nutrition','gas'])if(k in p&&!isObj(p[k]))return{error:'"'+k+'" has the wrong format.'};
+  return{data:normalize(p)};
+}
+function countItems(d){
+  return d.projects.length+d.habits.length+d.tracker.length+d.personal.income.length+d.personal.expenses.length+
+    d.personal.investments.length+d.nutrition.meals.length+d.nutrition.workouts.length+d.gas.refuels.length;
+}
+function importFile(input){
+  const f=input.files&&input.files[0];input.value='';
+  if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{
+    const r=validateImport(String(rd.result));
+    if(r.error){alert('Import failed: '+r.error);return;}
+    if(!confirm('Replace ALL current data with "'+f.name+'" ('+countItems(r.data)+' items)? This cannot be undone. Export first if you want a backup.'))return;
+    replaceData(r.data);
+    closeModal('data');
+  };
+  rd.onerror=()=>alert('Could not read the file.');
+  rd.readAsText(f);
+}
+function replaceData(d){
+  saveBlocked=false;
+  D=d;D.lastDate=D.lastDate||todayISO();dayRollover();
+  save();renderAll();
+}
+function loadDemo(){
+  if(hasData()&&!confirm('Replace your current data with demo data? This cannot be undone.'))return;
+  replaceData(demoData());closeModal('data');
+}
+function clearAll(){
+  if(!confirm('Delete ALL data in this app on this device? This cannot be undone. Export first if you want a backup.'))return;
+  replaceData(clone(DEFS));closeModal('data');
+}
+function hasData(){
+  const m=D.metrics,f=D.finance;
+  return countItems(D)>0||m.mrr||m.leads||m.customers||m.history.length||f.networth||f.monthly_income||D.gas.startOdometer||f.goals.some(g=>g.current||g.target);
+}
+function renderAll(){
+  const inp=document.getElementById('odo-start-inp');if(inp)inp.value=D.gas.startOdometer>0?D.gas.startOdometer:'';
+  renderWelcome();renderMetrics();renderMRRChart();renderFinance();renderDProjects();renderHabits();updateSbar();
+  if(activeTab==='pf')renderPF();if(activeTab==='tracker')renderTracker();if(activeTab==='nut')renderNut();if(activeTab==='gas')renderGas();
+}
+function renderWelcome(){
+  const el=document.getElementById('welcome');if(el)el.style.display=hasData()?'none':'flex';
+}
 
 /* Clock */
 function tick(){
   const n=new Date();
+  if(D.lastDate&&D.lastDate!==todayISO()&&dayRollover()){renderHabits();updateSbar();if(activeTab==='nut')renderNut();}
   document.getElementById('clock').textContent=
     String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')+':'+String(n.getSeconds()).padStart(2,'0');
   const hr=n.getHours();
@@ -871,9 +1064,12 @@ function renderMetrics(){
     <span class="mbadge ${c.type}">${c.badge}</span></div>`).join('');
 }
 let mrrCI=null;
+const MONTHS_SHORT=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+/* 'YYYY-MM' -> 'Oct' (or "Oct '25" when not the current year) */
+function monthLabel(k){const[y,m]=k.split('-').map(Number);return MONTHS_SHORT[m-1]+(y!==new Date().getFullYear()?" '"+String(y).slice(2):'');}
 function renderMRRChart(){
   if(mrrCI){mrrCI.destroy();mrrCI=null;}
-  mrrCI=new Chart(document.getElementById('mrrC'),{type:'line',data:{labels:D.metrics.histLabels,datasets:[{data:D.metrics.history,borderColor:'#1d9e75',backgroundColor:'rgba(29,158,117,.06)',borderWidth:1.5,pointRadius:2,pointBackgroundColor:'#1d9e75',fill:true,tension:.4}]},options:{responsive:true,maintainAspectRatio:false,animation:{duration:400},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'$'+c.parsed.y.toLocaleString()}}},scales:{x:{grid:{display:false},ticks:{font:{size:9},color:'#88877f'}},y:{grid:{color:'rgba(0,0,0,.04)',lineWidth:.5},ticks:{font:{size:9},color:'#88877f',callback:v=>'$'+(v>=1000?(v/1000).toFixed(0)+'k':v)},beginAtZero:false}}}});
+  mrrCI=window.Chart&&new Chart(document.getElementById('mrrC'),{type:'line',data:{labels:D.metrics.history.map(h=>monthLabel(h.month)),datasets:[{data:D.metrics.history.map(h=>h.mrr),borderColor:'#1d9e75',backgroundColor:'rgba(29,158,117,.06)',borderWidth:1.5,pointRadius:2,pointBackgroundColor:'#1d9e75',fill:true,tension:.4}]},options:{responsive:true,maintainAspectRatio:false,animation:{duration:400},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'$'+c.parsed.y.toLocaleString()}}},scales:{x:{grid:{display:false},ticks:{font:{size:9},color:'#88877f'}},y:{grid:{color:'rgba(0,0,0,.04)',lineWidth:.5},ticks:{font:{size:9},color:'#88877f',callback:v=>'$'+(v>=1000?(v/1000).toFixed(0)+'k':v)},beginAtZero:false}}}});
 }
 function renderFinance(){
   const f=D.finance;
@@ -881,9 +1077,9 @@ function renderFinance(){
     <div class="fc"><div class="flbl">Net Worth</div><div class="fval" style="color:var(--teal)">$${f.networth.toLocaleString()}</div></div>
     <div class="fc"><div class="flbl">Monthly Income</div><div class="fval">$${f.monthly_income.toLocaleString()}</div></div>`;
   document.getElementById('fgoals').innerHTML=f.goals.map(g=>{
-    const pct=Math.min(100,Math.round((g.current/g.target)*100));
-    return `<div class="gi"><div class="grow"><span class="gnm">${g.label}</span><span class="gvl">$${g.current.toLocaleString()} / $${g.target.toLocaleString()}</span></div>
-    <div class="tr"><div class="fl fl-${g.color}" style="width:${pct}%"></div></div>
+    const pct=g.target>0?Math.min(100,Math.round((g.current/g.target)*100)):0;
+    return `<div class="gi"><div class="grow"><span class="gnm">${esc(g.label)}</span><span class="gvl">$${g.current.toLocaleString()} / $${g.target.toLocaleString()}</span></div>
+    <div class="tr"><div class="fl fl-${esc(g.color)}" style="width:${pct}%"></div></div>
     <div class="gpct">${pct}%</div></div>`;
   }).join('');
 }
@@ -894,7 +1090,7 @@ function renderDProjects(){
     const c=CM[p.color]||CM.teal;
     return `<div class="li">
       <div class="ldot" style="background:${c.h}"></div>
-      <span class="lname">${p.name}</span>
+      <span class="lname">${esc(p.name)}</span>
       <div class="lbar"><div class="lbtr"><div class="lbfl" style="width:${p.pct}%;background:${c.h}"></div></div></div>
       <span class="lpct">${p.pct}%</span>
       <button class="lact ledit" onclick="openForm('dashproj',${i})" title="Edit">✎</button>
@@ -908,7 +1104,7 @@ function renderHabits(){
   el.innerHTML=D.habits.map((h,i)=>`
     <div class="li">
       <div style="width:16px;height:16px;border:1.5px solid ${h.done?'var(--teal)':'var(--bm)'};border-radius:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:9px;color:${h.done?'white':'transparent'};background:${h.done?'var(--teal)':'transparent'};flex-shrink:0" onclick="toggleHabit(${i})">✓</div>
-      <span class="lname" style="${h.done?'text-decoration:line-through;color:var(--t3)':''}">${h.name}</span>
+      <span class="lname" style="${h.done?'text-decoration:line-through;color:var(--t3)':''}">${esc(h.name)}</span>
       <span style="font-size:10px;padding:2px 6px;border-radius:100px;background:${h.streak>0?'var(--amber-l)':'var(--bg3)'};color:${h.streak>0?'var(--amber)':'var(--t3)'};flex-shrink:0">${h.streak>0?'🔥 '+h.streak+'d':'—'}</span>
       <button class="lact ledit" onclick="openForm('habit',${i})" title="Edit">✎</button>
       <button class="lact ldel" onclick="del('habit',${i})" title="Delete">×</button>
@@ -935,8 +1131,8 @@ function renderPF(){
   document.getElementById('inclist').innerHTML=p.income.length
     ?p.income.map((inc,i)=>{const c=CM[inc.color]||CM.teal;return`<div class="li">
       <div class="ldot" style="background:${c.h}"></div>
-      <span class="lname">${inc.name}</span>
-      <span class="ltag">${inc.type}</span>
+      <span class="lname">${esc(inc.name)}</span>
+      <span class="ltag">${esc(inc.type)}</span>
       <span class="lamt" style="color:var(--teal)">$${inc.amount.toLocaleString()}</span>
       <button class="lact ledit" onclick="openForm('income',${i})" title="Edit">✎</button>
       <button class="lact ldel" onclick="del('income',${i})" title="Delete">×</button>
@@ -948,7 +1144,7 @@ function renderPF(){
   document.getElementById('explist').innerHTML=p.expenses.length
     ?sorted.map(exp=>{const cm=CATM[exp.cat]||CATM.other;return`<div class="li">
       <span class="ecbadge ${cm.cls}">${cm.label}</span>
-      <span class="lname">${exp.name}</span>
+      <span class="lname">${esc(exp.name)}</span>
       <span class="lamt">$${exp.amount.toLocaleString()}</span>
       <button class="lact ledit" onclick="openForm('expense',${exp.orig})" title="Edit">✎</button>
       <button class="lact ldel" onclick="del('expense',${exp.orig})" title="Delete">×</button>
@@ -961,7 +1157,7 @@ function renderPF(){
   const ck=Object.keys(catT).sort((a,b)=>catT[b]-catT[a]);
   if(expCI){expCI.destroy();expCI=null;}
   if(p.expenses.length){
-    expCI=new Chart(document.getElementById('expC'),{type:'doughnut',data:{labels:ck.map(k=>CATM[k]?.label||k),datasets:[{data:ck.map(k=>catT[k]),backgroundColor:ck.map(k=>CATM[k]?.hex||'#88877f'),borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,cutout:'68%',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' $'+c.parsed.toLocaleString()+' ('+Math.round(c.parsed/(totExp||1)*100)+'%)'}}}}});
+    expCI=window.Chart&&new Chart(document.getElementById('expC'),{type:'doughnut',data:{labels:ck.map(k=>CATM[k]?.label||k),datasets:[{data:ck.map(k=>catT[k]),backgroundColor:ck.map(k=>CATM[k]?.hex||'#88877f'),borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,cutout:'68%',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' $'+c.parsed.toLocaleString()+' ('+Math.round(c.parsed/(totExp||1)*100)+'%)'}}}}});
     document.getElementById('expleg').innerHTML=ck.map(k=>`<div class="dli"><div class="dsq" style="background:${CATM[k]?.hex}"></div>${CATM[k]?.label} $${catT[k].toLocaleString()}</div>`).join('');
   }
 
@@ -970,8 +1166,8 @@ function renderPF(){
   document.getElementById('invlist').innerHTML=p.investments.length
     ?p.investments.map((inv,i)=>{const c=CM[inv.color]||CM.teal;const g=inv.value-inv.cost;const gp=inv.cost>0?((g/inv.cost)*100).toFixed(1):'0.0';const al=Math.round((inv.value/totPort)*100);return`
     <div class="li" style="flex-wrap:wrap;gap:4px">
-      <span style="font-size:11px;font-weight:500;background:var(--bg2);padding:2px 7px;border-radius:6px;flex-shrink:0">${inv.ticker}</span>
-      <span class="lname">${inv.name}</span>
+      <span style="font-size:11px;font-weight:500;background:var(--bg2);padding:2px 7px;border-radius:6px;flex-shrink:0">${esc(inv.ticker)}</span>
+      <span class="lname">${esc(inv.name)}</span>
       <div class="lbar" style="width:72px"><div class="lbtr"><div class="lbfl" style="width:${al}%;background:${c.h}"></div></div></div>
       <span style="font-size:10px;padding:1px 6px;border-radius:100px;background:${g>=0?'var(--teal-l)':'var(--coral-l)'};color:${g>=0?'var(--teal-d)':'var(--coral)'};flex-shrink:0">${g>=0?'+':''}${gp}%</span>
       <span class="lamt">$${inv.value.toLocaleString()}</span>
@@ -982,7 +1178,7 @@ function renderPF(){
 
   if(invCI){invCI.destroy();invCI=null;}
   if(p.investments.length){
-    invCI=new Chart(document.getElementById('invC'),{type:'bar',data:{labels:p.investments.map(x=>x.ticker),datasets:[{label:'Value',data:p.investments.map(x=>x.value),backgroundColor:p.investments.map(x=>(CM[x.color]||CM.teal).h),borderRadius:3,borderSkipped:false},{label:'Cost',data:p.investments.map(x=>x.cost),backgroundColor:'rgba(0,0,0,.06)',borderRadius:3,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' $'+c.parsed.y.toLocaleString()}}},scales:{x:{grid:{display:false},ticks:{font:{size:9},color:'#88877f'}},y:{grid:{color:'rgba(0,0,0,.04)',lineWidth:.5},ticks:{font:{size:9},color:'#88877f',callback:v=>'$'+(v>=1000?(v/1000).toFixed(0)+'k':v)},beginAtZero:true}}}});
+    invCI=window.Chart&&new Chart(document.getElementById('invC'),{type:'bar',data:{labels:p.investments.map(x=>x.ticker),datasets:[{label:'Value',data:p.investments.map(x=>x.value),backgroundColor:p.investments.map(x=>(CM[x.color]||CM.teal).h),borderRadius:3,borderSkipped:false},{label:'Cost',data:p.investments.map(x=>x.cost),backgroundColor:'rgba(0,0,0,.06)',borderRadius:3,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' $'+c.parsed.y.toLocaleString()}}},scales:{x:{grid:{display:false},ticks:{font:{size:9},color:'#88877f'}},y:{grid:{color:'rgba(0,0,0,.04)',lineWidth:.5},ticks:{font:{size:9},color:'#88877f',callback:v=>'$'+(v>=1000?(v/1000).toFixed(0)+'k':v)},beginAtZero:true}}}});
   }
 }
 
@@ -1005,13 +1201,13 @@ function renderTracker(){
     }).join('');
     const priCls=p.priority==='high'?'pri-high':p.priority==='med'?'pri-med':'pri-low';
     const priLbl=p.priority==='high'?'High':p.priority==='med'?'Medium':'Low';
-    const tgt=p.target?new Date(p.target).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'No date';
+    const tgt=p.target?parseDay(p.target).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'No date';
     return`<div class="pcard">
-      <div class="pcard-top"><div><div class="pcard-name">${p.name}</div></div><span class="pcard-pri ${priCls}">${priLbl}</span></div>
-      <div class="pcard-desc">${p.desc||''}</div>
-      <span class="pstage-badge" style="background:${STAGEL[p.stage]};color:${STAGET[p.stage]}">${STAGES[p.stage]}</span>
+      <div class="pcard-top"><div><div class="pcard-name">${esc(p.name)}</div></div><span class="pcard-pri ${priCls}">${priLbl}</span></div>
+      <div class="pcard-desc">${esc(p.desc)}</div>
+      <span class="pstage-badge" style="background:${STAGEL[p.stage]};color:${STAGET[p.stage]}">${STAGES[p.stage]||STAGES[0]}</span>
       <div class="pipeline">${pipeline}</div>
-      ${p.notes?`<div style="font-size:11px;color:var(--t3);margin-bottom:8px;font-style:italic">"${p.notes}"</div>`:''}
+      ${p.notes?`<div style="font-size:11px;color:var(--t3);margin-bottom:8px;font-style:italic">"${esc(p.notes)}"</div>`:''}
       <div class="pcard-foot">
         <span class="pcard-date">Target: ${tgt}</span>
         <div class="pcard-acts">
@@ -1026,7 +1222,7 @@ function renderTracker(){
 /* ══ NUTRITION RENDERS ═══════════════════════════════ */
 function renderNut(){
   const today=new Date().toDateString();
-  const todayMeals=D.nutrition.meals.filter(m=>new Date(m.date).toDateString()===today);
+  const todayMeals=D.nutrition.meals.filter(m=>parseDay(m.date).toDateString()===today);
   const tar=D.nutrition.targets;
   const tot={cal:0,pro:0,carb:0,fat:0,sug:0};
   todayMeals.forEach(m=>{tot.cal+=m.cal||0;tot.pro+=m.pro||0;tot.carb+=m.carb||0;tot.fat+=m.fat||0;tot.sug+=m.sug||0;});
@@ -1049,16 +1245,16 @@ function renderNut(){
   }).join('');
 
   /* All meals sorted by date desc */
-  const sorted=[...D.nutrition.meals].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const sorted=[...D.nutrition.meals].sort((a,b)=>parseDay(b.date)-parseDay(a.date));
   document.getElementById('meallist').innerHTML=sorted.length?sorted.map((m,_)=>{
     const orig=D.nutrition.meals.indexOf(m);
     const mtype=m.type||'Meal';
     const mc='mt-'+mtype.toLowerCase().replace(' ','');
-    const d=new Date(m.date).toDateString()===today?'Today':new Date(m.date).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+    const d=parseDay(m.date).toDateString()===today?'Today':parseDay(m.date).toLocaleDateString('en-US',{month:'short',day:'numeric'});
     return`<div class="meal-item">
       <div class="meal-row1">
-        <span class="meal-type ${mc}">${mtype}</span>
-        <span class="meal-name">${m.name}</span>
+        <span class="meal-type ${esc(mc)}">${esc(mtype)}</span>
+        <span class="meal-name">${esc(m.name)}</span>
         <span style="font-size:10px;color:var(--t3);flex-shrink:0">${d}</span>
         <span class="meal-cal">${m.cal} kcal</span>
         <button class="lact ledit" onclick="openForm('meal',${orig})" title="Edit">✎</button>
@@ -1074,25 +1270,25 @@ function renderNut(){
   }).join(''):'<p class="empty">No meals logged today. Hit "+ Log meal" to start.</p>';
 
   /* Workouts */
-  const wsorted=[...D.nutrition.workouts].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const wsorted=[...D.nutrition.workouts].sort((a,b)=>parseDay(b.date)-parseDay(a.date));
   document.getElementById('wolist').innerHTML=wsorted.length?wsorted.map((w,_)=>{
     const orig=D.nutrition.workouts.indexOf(w);
-    const wd=new Date(w.date).toDateString()===today?'Today':new Date(w.date).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+    const wd=parseDay(w.date).toDateString()===today?'Today':parseDay(w.date).toLocaleDateString('en-US',{month:'short',day:'numeric'});
     const totalVol=w.exercises.reduce((s,e)=>s+(e.sets||0)*(e.reps||0)*(e.weight||0),0);
     const waClass='wa-'+w.area;
     const waLabel=w.area.charAt(0).toUpperCase()+w.area.slice(1);
     return`<div class="wo-item">
       <div class="wo-row1">
-        <span class="wo-area ${waClass}">${waLabel}</span>
-        <span class="wo-name">${w.name}</span>
+        <span class="wo-area ${esc(waClass)}">${esc(waLabel)}</span>
+        <span class="wo-name">${esc(w.name)}</span>
         <span class="wo-date">${wd}</span>
         <button class="lact ledit" onclick="openForm('workout',${orig})" title="Edit">✎</button>
         <button class="lact ldel" onclick="del('workout',${orig})" title="Delete">×</button>
       </div>
       <div class="wo-exercises">
-        ${w.exercises.map(e=>`<span class="wo-ex">${e.name} ${e.sets}×${e.reps}${e.weight?' @ '+e.weight+'kg':''}</span>`).join('')}
+        ${w.exercises.map(e=>`<span class="wo-ex">${esc(e.name)} ${esc(e.sets)}×${esc(e.reps)}${e.weight?' @ '+esc(e.weight)+'kg':''}</span>`).join('')}
         ${totalVol>0?`<span class="wo-ex" style="background:var(--teal-l);color:var(--teal-d)">Total: ${totalVol.toLocaleString()}kg vol</span>`:''}
-        ${w.notes?`<span class="wo-ex" style="font-style:italic">"${w.notes}"</span>`:''}
+        ${w.notes?`<span class="wo-ex" style="font-style:italic">"${esc(w.notes)}"</span>`:''}
       </div>
     </div>`;
   }).join(''):'<p class="empty">No workouts logged. Hit "+ Log workout" to start.</p>';
@@ -1111,9 +1307,9 @@ function openForm(type,idx){
     const f=D.finance;
     setV('f-nw',f.networth);setV('f-mi',f.monthly_income);
     document.getElementById('fgoalform').innerHTML=f.goals.map((g,i)=>`
-      <div class="finsec"><div class="finsec-lbl">${g.label}</div>
-      <div class="fr"><div class="fld"><label>Current ($)</label><input type="number" id="fg-c${i}" value="${g.current}"></div>
-      <div class="fld"><label>Target ($)</label><input type="number" id="fg-t${i}" value="${g.target}"></div></div></div>`).join('');
+      <div class="finsec"><div class="finsec-lbl">${esc(g.label)}</div>
+      <div class="fr"><div class="fld"><label>Current ($)</label><input type="number" id="fg-c${i}" value="${esc(g.current)}"></div>
+      <div class="fld"><label>Target ($)</label><input type="number" id="fg-t${i}" value="${esc(g.target)}"></div></div></div>`).join('');
   }
   if(type==='dashproj'){
     document.getElementById('mh-dashproj').textContent=idx>=0?'Edit Project':'Add Project';
@@ -1140,11 +1336,11 @@ function openForm(type,idx){
     setV('f-tname',item?.name||'');setV('f-tdesc',item?.desc||'');setV('f-tpri',item?.priority||'high');setV('f-tdate',item?.target||'');setV('f-tnotes',item?.notes||'');
     const curStage=item?.stage||0;
     document.getElementById('stage-sel').innerHTML=STAGES.map((s,i)=>`
-      <button class="stage-opt ${curStage===i?'on':''}" onclick="selectStage(this,${i})" data-stage="${i}">${s}</button>`).join('');
+      <button type="button" class="stage-opt ${curStage===i?'on':''}" onclick="selectStage(this,${i})" data-stage="${i}">${s}</button>`).join('');
   }
   if(type==='meal'){
     document.getElementById('mh-meal').textContent=idx>=0?'Edit Meal':'Log Meal';
-    const today=new Date().toISOString().split('T')[0];
+    const today=todayISO();
     setV('f-mname',item?.name||'');setV('f-mtype',item?.type||'Breakfast');
     setV('f-mcal',item?.cal||'');setV('f-mpro',item?.pro||'');setV('f-mcarb',item?.carb||'');
     setV('f-mfat',item?.fat||'');setV('f-msug',item?.sug||'');setV('f-mdate',item?.date||today);
@@ -1155,7 +1351,7 @@ function openForm(type,idx){
   }
   if(type==='workout'){
     document.getElementById('mh-workout').textContent=idx>=0?'Edit Workout':'Log Workout';
-    const today=new Date().toISOString().split('T')[0];
+    const today=todayISO();
     setV('f-wname',item?.name||'');setV('f-warea',item?.area||'chest');
     setV('f-wdate',item?.date||today);setV('f-wnotes',item?.notes||'');
     tempEx=item?JSON.parse(JSON.stringify(item.exercises)):[];
@@ -1163,7 +1359,7 @@ function openForm(type,idx){
   }
   if(type==='refuel'){
     document.getElementById('mh-refuel').textContent=idx>=0?'Edit Refuel':'Log Refuel';
-    const today=new Date().toISOString().split('T')[0];
+    const today=todayISO();
     setV('f-rdate',item?.date||today);setV('f-rgal',item?.gallons||'');
     setV('f-rcost',item?.cost||'');setV('f-rmiles',item?.miles||'');
     const prev=document.getElementById('refuel-preview');if(prev)prev.style.display='none';
@@ -1189,10 +1385,10 @@ function renderExRows(){
   if(!tempEx.length){el.innerHTML='<p class="empty">No exercises yet.</p>';return;}
   el.innerHTML=tempEx.map((e,i)=>`
     <div class="ex-row">
-      <input type="text" value="${e.name||''}" oninput="tempEx[${i}].name=this.value" placeholder="Bench press">
-      <input type="number" value="${e.sets||''}" oninput="tempEx[${i}].sets=+this.value" placeholder="3" min="1">
-      <input type="number" value="${e.reps||''}" oninput="tempEx[${i}].reps=+this.value" placeholder="10" min="1">
-      <input type="number" value="${e.weight||''}" oninput="tempEx[${i}].weight=+this.value" placeholder="60kg" min="0" step="0.5">
+      <input type="text" value="${esc(e.name)}" oninput="tempEx[${i}].name=this.value" placeholder="Bench press">
+      <input type="number" value="${esc(e.sets||'')}" oninput="tempEx[${i}].sets=+this.value" placeholder="3" min="1">
+      <input type="number" value="${esc(e.reps||'')}" oninput="tempEx[${i}].reps=+this.value" placeholder="10" min="1">
+      <input type="number" value="${esc(e.weight||'')}" oninput="tempEx[${i}].weight=+this.value" placeholder="60kg" min="0" step="0.5">
       <button onclick="tempEx.splice(${i},1);renderExRows()" style="background:none;border:none;cursor:pointer;color:var(--bm);font-size:14px;padding:0" title="Remove">×</button>
     </div>`).join('');
 }
@@ -1205,10 +1401,11 @@ function saveForm(type){
     const mrr=parseFloat(getV('f-mrr'))||0;
     D.metrics.mrr=mrr;D.metrics.leads=parseInt(getV('f-leads'))||0;
     D.metrics.customers=parseInt(getV('f-customers'))||0;D.metrics.growth=parseFloat(getV('f-growth'))||0;
-    const h=D.metrics.history;h.push(mrr);if(h.length>6)h.shift();
-    const ml=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],now=new Date(),lb=[];
-    for(let k=h.length-1;k>=0;k--){const d=new Date(now);d.setMonth(now.getMonth()-k);lb.push(ml[d.getMonth()]);}
-    D.metrics.histLabels=lb;
+    /* One MRR point per calendar month: saving again this month updates this month's value. */
+    const mk=monthKey(new Date()),h=D.metrics.history,cur=h.find(x=>x.month===mk);
+    if(cur)cur.mrr=mrr;else h.push({month:mk,mrr});
+    h.sort((a,b)=>a.month<b.month?-1:1);
+    while(h.length>12)h.shift();
     save();closeModal(type);renderMetrics();renderMRRChart();updateSbar();return;
   }
   if(type==='fingoals'){
@@ -1330,8 +1527,8 @@ function renderGas(){
   const cpm=allMiles>0?(allCost/allMiles).toFixed(3):0;
   const avgPpg=allGal>0?(allCost/allGal).toFixed(3):0;
 
-  const moCost=g.refuels.filter(r=>{const d=new Date(r.date);return d.getMonth()===thisMonth&&d.getFullYear()===thisYear;}).reduce((s,r)=>s+r.cost,0);
-  const yrCost=g.refuels.filter(r=>new Date(r.date).getFullYear()===thisYear).reduce((s,r)=>s+r.cost,0);
+  const moCost=g.refuels.filter(r=>{const d=parseDay(r.date);return d.getMonth()===thisMonth&&d.getFullYear()===thisYear;}).reduce((s,r)=>s+r.cost,0);
+  const yrCost=g.refuels.filter(r=>parseDay(r.date).getFullYear()===thisYear).reduce((s,r)=>s+r.cost,0);
 
   document.getElementById('gas-sum').innerHTML=`
     <div class="gas-stat"><div class="gas-slbl">Avg MPG</div><div class="gas-sval">${avgMpg||'—'}</div><div class="gas-ssub">miles per gallon</div></div>
@@ -1344,12 +1541,12 @@ function renderGas(){
   const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const spendByMonth={};
   for(let i=5;i>=0;i--){
-    const d=new Date(now);d.setMonth(now.getMonth()-i);
+    const d=new Date(now.getFullYear(),now.getMonth()-i,1);
     const key=d.getFullYear()+'-'+d.getMonth();
     spendByMonth[key]={label:months[d.getMonth()],spend:0};
   }
   g.refuels.forEach(r=>{
-    const d=new Date(r.date);const key=d.getFullYear()+'-'+d.getMonth();
+    const d=parseDay(r.date);const key=d.getFullYear()+'-'+d.getMonth();
     if(spendByMonth[key])spendByMonth[key].spend+=r.cost;
   });
   const spendKeys=Object.keys(spendByMonth);
@@ -1357,29 +1554,29 @@ function renderGas(){
   const spendData=spendKeys.map(k=>parseFloat(spendByMonth[k].spend.toFixed(2)));
 
   if(gasSpendCI){gasSpendCI.destroy();gasSpendCI=null;}
-  gasSpendCI=new Chart(document.getElementById('gasSpendC'),{
+  gasSpendCI=window.Chart&&new Chart(document.getElementById('gasSpendC'),{
     type:'bar',
     data:{labels:spendLabels,datasets:[{data:spendData,backgroundColor:'rgba(153,60,29,.15)',borderColor:'#993c1d',borderWidth:1.5,borderRadius:4}]},
     options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' $'+c.parsed.y.toFixed(2)}}},scales:{x:{grid:{display:false},ticks:{font:{size:9},color:'#88877f'}},y:{grid:{color:'rgba(0,0,0,.04)',lineWidth:.5},ticks:{font:{size:9},color:'#88877f',callback:v=>'$'+v},beginAtZero:true}}}
   });
 
   /* MPG per fill-up — last 10 */
-  const recent=[...g.refuels].sort((a,b)=>new Date(a.date)-new Date(b.date)).slice(-10);
+  const recent=[...g.refuels].sort((a,b)=>parseDay(a.date)-parseDay(b.date)).slice(-10);
   if(gasMpgCI){gasMpgCI.destroy();gasMpgCI=null;}
-  gasMpgCI=new Chart(document.getElementById('gasMpgC'),{
+  gasMpgCI=window.Chart&&new Chart(document.getElementById('gasMpgC'),{
     type:'line',
-    data:{labels:recent.map(r=>new Date(r.date).toLocaleDateString('en-US',{month:'short',day:'numeric'})),datasets:[{data:recent.map(r=>r.gallons>0?parseFloat((r.miles/r.gallons).toFixed(1)):0),borderColor:'#1d9e75',backgroundColor:'rgba(29,158,117,.06)',borderWidth:1.5,pointRadius:3,pointBackgroundColor:'#1d9e75',fill:true,tension:.3}]},
+    data:{labels:recent.map(r=>parseDay(r.date).toLocaleDateString('en-US',{month:'short',day:'numeric'})),datasets:[{data:recent.map(r=>r.gallons>0?parseFloat((r.miles/r.gallons).toFixed(1)):0),borderColor:'#1d9e75',backgroundColor:'rgba(29,158,117,.06)',borderWidth:1.5,pointRadius:3,pointBackgroundColor:'#1d9e75',fill:true,tension:.3}]},
     options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.parsed.y+' MPG'}}},scales:{x:{grid:{display:false},ticks:{font:{size:9},color:'#88877f',maxRotation:30}},y:{grid:{color:'rgba(0,0,0,.04)',lineWidth:.5},ticks:{font:{size:9},color:'#88877f',callback:v=>v+' mpg'},beginAtZero:false}}}
   });
 
   /* Refuel log — sorted newest first */
-  const sorted=[...g.refuels].map((r,i)=>({...r,orig:i})).sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const sorted=[...g.refuels].map((r,i)=>({...r,orig:i})).sort((a,b)=>parseDay(b.date)-parseDay(a.date));
   document.getElementById('refuel-log').innerHTML=sorted.length?sorted.map(r=>{
     const mpg=r.gallons>0?(r.miles/r.gallons).toFixed(1):0;
     const ppg=r.gallons>0?(r.cost/r.gallons).toFixed(3):0;
     const mpgColor=mpg>=30?'var(--teal-d)':mpg>=20?'var(--amber)':'var(--coral)';
     const mpgBg=mpg>=30?'var(--teal-l)':mpg>=20?'var(--amber-l)':'var(--coral-l)';
-    const d=new Date(r.date);
+    const d=parseDay(r.date);
     const dlbl=d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'2-digit'});
     return`<div class="refuel-item">
       <span class="refuel-date">${dlbl}</span>
@@ -1411,15 +1608,37 @@ function updateRefuelPreview(){
 }
 
 /* ══ SERVICE WORKER ══════════════════════════════════ */
+function showUpdateBanner(worker){
+  if(document.getElementById('upd-banner'))return;
+  const b=document.createElement('div');
+  b.id='upd-banner';b.className='upd-banner';b.setAttribute('role','status');
+  b.innerHTML='<span>A new version is available.</span><button type="button" class="btn btnp">Reload</button>';
+  b.querySelector('button').onclick=()=>{worker.postMessage({type:'SKIP_WAITING'});};
+  document.body.appendChild(b);
+}
 if('serviceWorker' in navigator){
+  /* Reload only when an existing worker is replaced (not on the very first install). */
+  const hadController=!!navigator.serviceWorker.controller;
+  let reloading=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadController||reloading)return;reloading=true;location.reload();});
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+    navigator.serviceWorker.register('./sw.js').then(reg=>{
+      if(reg.waiting&&navigator.serviceWorker.controller)showUpdateBanner(reg.waiting);
+      reg.addEventListener('updatefound',()=>{
+        const w=reg.installing;if(!w)return;
+        w.addEventListener('statechange',()=>{
+          if(w.state==='installed'&&navigator.serviceWorker.controller)showUpdateBanner(w);
+        });
+      });
+      document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{});});
+    }).catch(err=>console.warn('Service worker registration failed:',err));
   });
 }
 
 /* ══ INIT ════════════════════════════════════════════ */
 loadDaily();
-renderMetrics();renderMRRChart();renderFinance();renderDProjects();renderHabits();updateSbar();
+renderAll();
+if(loadWarning)setTimeout(()=>alert(loadWarning),0);
 </script>
 </body>
 </html>
