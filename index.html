@@ -1617,8 +1617,10 @@ function showUpdateBanner(worker){
   document.body.appendChild(b);
 }
 if('serviceWorker' in navigator){
+  /* Reload only when an existing worker is replaced (not on the very first install). */
+  const hadController=!!navigator.serviceWorker.controller;
   let reloading=false;
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloading)return;reloading=true;location.reload();});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadController||reloading)return;reloading=true;location.reload();});
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       if(reg.waiting&&navigator.serviceWorker.controller)showUpdateBanner(reg.waiting);
