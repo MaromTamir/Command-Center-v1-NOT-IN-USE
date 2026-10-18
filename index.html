@@ -642,6 +642,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
 </div>
 
 <script>
+/* ══ ESCAPING ══════════════════════════════════════ */
+/* Everything the user types (or imports) goes through esc() before it is put into HTML. */
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
 /* ══ DATES ═════════════════════════════════════════ */
 /* Dates are stored as 'YYYY-MM-DD'. new Date('YYYY-MM-DD') would read them as
    UTC midnight (the previous evening in US time zones), so parse as local. */
@@ -861,6 +865,20 @@ function normalize(p){
   if(h.length&&typeof h[0]==='number')d.metrics.history=h.map((v,i)=>({month:monthKey(monthsAgo(h.length-1-i)),mrr:v}));
   d.metrics.history=d.metrics.history.filter(x=>isObj(x)&&/^\d{4}-\d{2}$/.test(x.month)&&typeof x.mrr==='number');
   delete d.metrics.histLabels;
+  /* Coerce every list item to the expected shape (protects against bad imports). */
+  const S=v=>typeof v==='string'?v:(v==null?'':String(v)), N=v=>{const x=Number(v);return isFinite(x)?x:0;};
+  const fix=(arr,f)=>arr.filter(isObj).map(f);
+  d.finance.goals=fix(d.finance.goals,g=>({label:S(g.label),current:N(g.current),target:N(g.target),color:S(g.color)}));
+  d.projects=fix(d.projects,x=>({name:S(x.name),pct:Math.min(100,Math.max(0,N(x.pct))),color:S(x.color)}));
+  d.habits=fix(d.habits,x=>({name:S(x.name),streak:Math.max(0,Math.floor(N(x.streak))),done:!!x.done}));
+  d.personal.income=fix(d.personal.income,x=>({name:S(x.name),amount:N(x.amount),type:S(x.type),color:S(x.color)}));
+  d.personal.expenses=fix(d.personal.expenses,x=>({name:S(x.name),amount:N(x.amount),cat:S(x.cat)}));
+  d.personal.investments=fix(d.personal.investments,x=>({ticker:S(x.ticker),name:S(x.name),value:N(x.value),cost:N(x.cost),color:S(x.color)}));
+  d.tracker=fix(d.tracker,x=>({name:S(x.name),desc:S(x.desc),stage:Math.min(STAGES.length-1,Math.max(0,Math.floor(N(x.stage)))),priority:S(x.priority),target:S(x.target),notes:S(x.notes)}));
+  d.nutrition.meals=fix(d.nutrition.meals,x=>({name:S(x.name),type:S(x.type)||'Meal',cal:N(x.cal),pro:N(x.pro),carb:N(x.carb),fat:N(x.fat),sug:N(x.sug),date:S(x.date)}));
+  d.nutrition.workouts=fix(d.nutrition.workouts,x=>({name:S(x.name),area:S(x.area)||'full',date:S(x.date),notes:S(x.notes),
+    exercises:(Array.isArray(x.exercises)?x.exercises:[]).filter(isObj).map(e=>({name:S(e.name),sets:N(e.sets),reps:N(e.reps),weight:N(e.weight)}))}));
+  d.gas.refuels=fix(d.gas.refuels,x=>({date:S(x.date),gallons:N(x.gallons),cost:N(x.cost),miles:N(x.miles)}));
   /* Old lastDate was a toDateString() value. */
   if(d.lastDate&&!/^\d{4}-\d{2}-\d{2}$/.test(d.lastDate)){const t=new Date(d.lastDate);d.lastDate=isNaN(t)?'':isoDay(t);}
   return d;
@@ -1057,8 +1075,8 @@ function renderFinance(){
     <div class="fc"><div class="flbl">Monthly Income</div><div class="fval">$${f.monthly_income.toLocaleString()}</div></div>`;
   document.getElementById('fgoals').innerHTML=f.goals.map(g=>{
     const pct=g.target>0?Math.min(100,Math.round((g.current/g.target)*100)):0;
-    return `<div class="gi"><div class="grow"><span class="gnm">${g.label}</span><span class="gvl">$${g.current.toLocaleString()} / $${g.target.toLocaleString()}</span></div>
-    <div class="tr"><div class="fl fl-${g.color}" style="width:${pct}%"></div></div>
+    return `<div class="gi"><div class="grow"><span class="gnm">${esc(g.label)}</span><span class="gvl">$${g.current.toLocaleString()} / $${g.target.toLocaleString()}</span></div>
+    <div class="tr"><div class="fl fl-${esc(g.color)}" style="width:${pct}%"></div></div>
     <div class="gpct">${pct}%</div></div>`;
   }).join('');
 }
@@ -1069,7 +1087,7 @@ function renderDProjects(){
     const c=CM[p.color]||CM.teal;
     return `<div class="li">
       <div class="ldot" style="background:${c.h}"></div>
-      <span class="lname">${p.name}</span>
+      <span class="lname">${esc(p.name)}</span>
       <div class="lbar"><div class="lbtr"><div class="lbfl" style="width:${p.pct}%;background:${c.h}"></div></div></div>
       <span class="lpct">${p.pct}%</span>
       <button class="lact ledit" onclick="openForm('dashproj',${i})" title="Edit">✎</button>
@@ -1083,7 +1101,7 @@ function renderHabits(){
   el.innerHTML=D.habits.map((h,i)=>`
     <div class="li">
       <div style="width:16px;height:16px;border:1.5px solid ${h.done?'var(--teal)':'var(--bm)'};border-radius:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:9px;color:${h.done?'white':'transparent'};background:${h.done?'var(--teal)':'transparent'};flex-shrink:0" onclick="toggleHabit(${i})">✓</div>
-      <span class="lname" style="${h.done?'text-decoration:line-through;color:var(--t3)':''}">${h.name}</span>
+      <span class="lname" style="${h.done?'text-decoration:line-through;color:var(--t3)':''}">${esc(h.name)}</span>
       <span style="font-size:10px;padding:2px 6px;border-radius:100px;background:${h.streak>0?'var(--amber-l)':'var(--bg3)'};color:${h.streak>0?'var(--amber)':'var(--t3)'};flex-shrink:0">${h.streak>0?'🔥 '+h.streak+'d':'—'}</span>
       <button class="lact ledit" onclick="openForm('habit',${i})" title="Edit">✎</button>
       <button class="lact ldel" onclick="del('habit',${i})" title="Delete">×</button>
@@ -1110,8 +1128,8 @@ function renderPF(){
   document.getElementById('inclist').innerHTML=p.income.length
     ?p.income.map((inc,i)=>{const c=CM[inc.color]||CM.teal;return`<div class="li">
       <div class="ldot" style="background:${c.h}"></div>
-      <span class="lname">${inc.name}</span>
-      <span class="ltag">${inc.type}</span>
+      <span class="lname">${esc(inc.name)}</span>
+      <span class="ltag">${esc(inc.type)}</span>
       <span class="lamt" style="color:var(--teal)">$${inc.amount.toLocaleString()}</span>
       <button class="lact ledit" onclick="openForm('income',${i})" title="Edit">✎</button>
       <button class="lact ldel" onclick="del('income',${i})" title="Delete">×</button>
@@ -1123,7 +1141,7 @@ function renderPF(){
   document.getElementById('explist').innerHTML=p.expenses.length
     ?sorted.map(exp=>{const cm=CATM[exp.cat]||CATM.other;return`<div class="li">
       <span class="ecbadge ${cm.cls}">${cm.label}</span>
-      <span class="lname">${exp.name}</span>
+      <span class="lname">${esc(exp.name)}</span>
       <span class="lamt">$${exp.amount.toLocaleString()}</span>
       <button class="lact ledit" onclick="openForm('expense',${exp.orig})" title="Edit">✎</button>
       <button class="lact ldel" onclick="del('expense',${exp.orig})" title="Delete">×</button>
@@ -1145,8 +1163,8 @@ function renderPF(){
   document.getElementById('invlist').innerHTML=p.investments.length
     ?p.investments.map((inv,i)=>{const c=CM[inv.color]||CM.teal;const g=inv.value-inv.cost;const gp=inv.cost>0?((g/inv.cost)*100).toFixed(1):'0.0';const al=Math.round((inv.value/totPort)*100);return`
     <div class="li" style="flex-wrap:wrap;gap:4px">
-      <span style="font-size:11px;font-weight:500;background:var(--bg2);padding:2px 7px;border-radius:6px;flex-shrink:0">${inv.ticker}</span>
-      <span class="lname">${inv.name}</span>
+      <span style="font-size:11px;font-weight:500;background:var(--bg2);padding:2px 7px;border-radius:6px;flex-shrink:0">${esc(inv.ticker)}</span>
+      <span class="lname">${esc(inv.name)}</span>
       <div class="lbar" style="width:72px"><div class="lbtr"><div class="lbfl" style="width:${al}%;background:${c.h}"></div></div></div>
       <span style="font-size:10px;padding:1px 6px;border-radius:100px;background:${g>=0?'var(--teal-l)':'var(--coral-l)'};color:${g>=0?'var(--teal-d)':'var(--coral)'};flex-shrink:0">${g>=0?'+':''}${gp}%</span>
       <span class="lamt">$${inv.value.toLocaleString()}</span>
@@ -1182,11 +1200,11 @@ function renderTracker(){
     const priLbl=p.priority==='high'?'High':p.priority==='med'?'Medium':'Low';
     const tgt=p.target?parseDay(p.target).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'No date';
     return`<div class="pcard">
-      <div class="pcard-top"><div><div class="pcard-name">${p.name}</div></div><span class="pcard-pri ${priCls}">${priLbl}</span></div>
-      <div class="pcard-desc">${p.desc||''}</div>
-      <span class="pstage-badge" style="background:${STAGEL[p.stage]};color:${STAGET[p.stage]}">${STAGES[p.stage]}</span>
+      <div class="pcard-top"><div><div class="pcard-name">${esc(p.name)}</div></div><span class="pcard-pri ${priCls}">${priLbl}</span></div>
+      <div class="pcard-desc">${esc(p.desc)}</div>
+      <span class="pstage-badge" style="background:${STAGEL[p.stage]};color:${STAGET[p.stage]}">${STAGES[p.stage]||STAGES[0]}</span>
       <div class="pipeline">${pipeline}</div>
-      ${p.notes?`<div style="font-size:11px;color:var(--t3);margin-bottom:8px;font-style:italic">"${p.notes}"</div>`:''}
+      ${p.notes?`<div style="font-size:11px;color:var(--t3);margin-bottom:8px;font-style:italic">"${esc(p.notes)}"</div>`:''}
       <div class="pcard-foot">
         <span class="pcard-date">Target: ${tgt}</span>
         <div class="pcard-acts">
@@ -1232,8 +1250,8 @@ function renderNut(){
     const d=parseDay(m.date).toDateString()===today?'Today':parseDay(m.date).toLocaleDateString('en-US',{month:'short',day:'numeric'});
     return`<div class="meal-item">
       <div class="meal-row1">
-        <span class="meal-type ${mc}">${mtype}</span>
-        <span class="meal-name">${m.name}</span>
+        <span class="meal-type ${esc(mc)}">${esc(mtype)}</span>
+        <span class="meal-name">${esc(m.name)}</span>
         <span style="font-size:10px;color:var(--t3);flex-shrink:0">${d}</span>
         <span class="meal-cal">${m.cal} kcal</span>
         <button class="lact ledit" onclick="openForm('meal',${orig})" title="Edit">✎</button>
@@ -1258,16 +1276,16 @@ function renderNut(){
     const waLabel=w.area.charAt(0).toUpperCase()+w.area.slice(1);
     return`<div class="wo-item">
       <div class="wo-row1">
-        <span class="wo-area ${waClass}">${waLabel}</span>
-        <span class="wo-name">${w.name}</span>
+        <span class="wo-area ${esc(waClass)}">${esc(waLabel)}</span>
+        <span class="wo-name">${esc(w.name)}</span>
         <span class="wo-date">${wd}</span>
         <button class="lact ledit" onclick="openForm('workout',${orig})" title="Edit">✎</button>
         <button class="lact ldel" onclick="del('workout',${orig})" title="Delete">×</button>
       </div>
       <div class="wo-exercises">
-        ${w.exercises.map(e=>`<span class="wo-ex">${e.name} ${e.sets}×${e.reps}${e.weight?' @ '+e.weight+'kg':''}</span>`).join('')}
+        ${w.exercises.map(e=>`<span class="wo-ex">${esc(e.name)} ${esc(e.sets)}×${esc(e.reps)}${e.weight?' @ '+esc(e.weight)+'kg':''}</span>`).join('')}
         ${totalVol>0?`<span class="wo-ex" style="background:var(--teal-l);color:var(--teal-d)">Total: ${totalVol.toLocaleString()}kg vol</span>`:''}
-        ${w.notes?`<span class="wo-ex" style="font-style:italic">"${w.notes}"</span>`:''}
+        ${w.notes?`<span class="wo-ex" style="font-style:italic">"${esc(w.notes)}"</span>`:''}
       </div>
     </div>`;
   }).join(''):'<p class="empty">No workouts logged. Hit "+ Log workout" to start.</p>';
@@ -1286,9 +1304,9 @@ function openForm(type,idx){
     const f=D.finance;
     setV('f-nw',f.networth);setV('f-mi',f.monthly_income);
     document.getElementById('fgoalform').innerHTML=f.goals.map((g,i)=>`
-      <div class="finsec"><div class="finsec-lbl">${g.label}</div>
-      <div class="fr"><div class="fld"><label>Current ($)</label><input type="number" id="fg-c${i}" value="${g.current}"></div>
-      <div class="fld"><label>Target ($)</label><input type="number" id="fg-t${i}" value="${g.target}"></div></div></div>`).join('');
+      <div class="finsec"><div class="finsec-lbl">${esc(g.label)}</div>
+      <div class="fr"><div class="fld"><label>Current ($)</label><input type="number" id="fg-c${i}" value="${esc(g.current)}"></div>
+      <div class="fld"><label>Target ($)</label><input type="number" id="fg-t${i}" value="${esc(g.target)}"></div></div></div>`).join('');
   }
   if(type==='dashproj'){
     document.getElementById('mh-dashproj').textContent=idx>=0?'Edit Project':'Add Project';
@@ -1364,10 +1382,10 @@ function renderExRows(){
   if(!tempEx.length){el.innerHTML='<p class="empty">No exercises yet.</p>';return;}
   el.innerHTML=tempEx.map((e,i)=>`
     <div class="ex-row">
-      <input type="text" value="${e.name||''}" oninput="tempEx[${i}].name=this.value" placeholder="Bench press">
-      <input type="number" value="${e.sets||''}" oninput="tempEx[${i}].sets=+this.value" placeholder="3" min="1">
-      <input type="number" value="${e.reps||''}" oninput="tempEx[${i}].reps=+this.value" placeholder="10" min="1">
-      <input type="number" value="${e.weight||''}" oninput="tempEx[${i}].weight=+this.value" placeholder="60kg" min="0" step="0.5">
+      <input type="text" value="${esc(e.name)}" oninput="tempEx[${i}].name=this.value" placeholder="Bench press">
+      <input type="number" value="${esc(e.sets||'')}" oninput="tempEx[${i}].sets=+this.value" placeholder="3" min="1">
+      <input type="number" value="${esc(e.reps||'')}" oninput="tempEx[${i}].reps=+this.value" placeholder="10" min="1">
+      <input type="number" value="${esc(e.weight||'')}" oninput="tempEx[${i}].weight=+this.value" placeholder="60kg" min="0" step="0.5">
       <button onclick="tempEx.splice(${i},1);renderExRows()" style="background:none;border:none;cursor:pointer;color:var(--bm);font-size:14px;padding:0" title="Remove">×</button>
     </div>`).join('');
 }
