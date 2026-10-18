@@ -8,7 +8,6 @@
   for = "/sw.js"
   [headers.values]
     Cache-Control = "no-cache"
-    Service-Worker-Allowed = "/"
 
 [[headers]]
   for = "/index.html"
