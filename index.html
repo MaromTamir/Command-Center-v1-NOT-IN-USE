@@ -15,6 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cmd Center">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
 <!-- Chart.js 4.5.0 vendored locally (sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi) so the app works offline -->
 <script src="vendor/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi"></script>
 <style>
@@ -1333,7 +1334,7 @@ function openForm(type,idx){
     setV('f-tname',item?.name||'');setV('f-tdesc',item?.desc||'');setV('f-tpri',item?.priority||'high');setV('f-tdate',item?.target||'');setV('f-tnotes',item?.notes||'');
     const curStage=item?.stage||0;
     document.getElementById('stage-sel').innerHTML=STAGES.map((s,i)=>`
-      <button class="stage-opt ${curStage===i?'on':''}" onclick="selectStage(this,${i})" data-stage="${i}">${s}</button>`).join('');
+      <button type="button" class="stage-opt ${curStage===i?'on':''}" onclick="selectStage(this,${i})" data-stage="${i}">${s}</button>`).join('');
   }
   if(type==='meal'){
     document.getElementById('mh-meal').textContent=idx>=0?'Edit Meal':'Log Meal';

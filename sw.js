@@ -7,6 +7,9 @@ const ASSETS = [
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
+  './icon-maskable-192.png',
+  './icon-maskable-512.png',
+  './favicon.png',
   './vendor/chart.umd.js'
 ];
 
