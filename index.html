@@ -609,6 +609,16 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
 </div>
 
 <script>
+/* ══ DATES ═════════════════════════════════════════ */
+/* Dates are stored as 'YYYY-MM-DD'. new Date('YYYY-MM-DD') would read them as
+   UTC midnight (the previous evening in US time zones), so parse as local. */
+function parseDay(s){
+  if(typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)){const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);}
+  return new Date(s);
+}
+function isoDay(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function todayISO(){return isoDay(new Date());}
+
 /* ══ CONSTANTS ══════════════════════════════════════ */
 const CM = {
   teal:{h:'#1d9e75',l:'#e1f5ee',d:'#0f6e56'},
@@ -1023,7 +1033,7 @@ function renderTracker(){
     }).join('');
     const priCls=p.priority==='high'?'pri-high':p.priority==='med'?'pri-med':'pri-low';
     const priLbl=p.priority==='high'?'High':p.priority==='med'?'Medium':'Low';
-    const tgt=p.target?new Date(p.target).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'No date';
+    const tgt=p.target?parseDay(p.target).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'No date';
     return`<div class="pcard">
       <div class="pcard-top"><div><div class="pcard-name">${p.name}</div></div><span class="pcard-pri ${priCls}">${priLbl}</span></div>
       <div class="pcard-desc">${p.desc||''}</div>
@@ -1044,7 +1054,7 @@ function renderTracker(){
 /* ══ NUTRITION RENDERS ═══════════════════════════════ */
 function renderNut(){
   const today=new Date().toDateString();
-  const todayMeals=D.nutrition.meals.filter(m=>new Date(m.date).toDateString()===today);
+  const todayMeals=D.nutrition.meals.filter(m=>parseDay(m.date).toDateString()===today);
   const tar=D.nutrition.targets;
   const tot={cal:0,pro:0,carb:0,fat:0,sug:0};
   todayMeals.forEach(m=>{tot.cal+=m.cal||0;tot.pro+=m.pro||0;tot.carb+=m.carb||0;tot.fat+=m.fat||0;tot.sug+=m.sug||0;});
@@ -1067,12 +1077,12 @@ function renderNut(){
   }).join('');
 
   /* All meals sorted by date desc */
-  const sorted=[...D.nutrition.meals].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const sorted=[...D.nutrition.meals].sort((a,b)=>parseDay(b.date)-parseDay(a.date));
   document.getElementById('meallist').innerHTML=sorted.length?sorted.map((m,_)=>{
     const orig=D.nutrition.meals.indexOf(m);
     const mtype=m.type||'Meal';
     const mc='mt-'+mtype.toLowerCase().replace(' ','');
-    const d=new Date(m.date).toDateString()===today?'Today':new Date(m.date).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+    const d=parseDay(m.date).toDateString()===today?'Today':parseDay(m.date).toLocaleDateString('en-US',{month:'short',day:'numeric'});
     return`<div class="meal-item">
       <div class="meal-row1">
         <span class="meal-type ${mc}">${mtype}</span>
@@ -1092,10 +1102,10 @@ function renderNut(){
   }).join(''):'<p class="empty">No meals logged today. Hit "+ Log meal" to start.</p>';
 
   /* Workouts */
-  const wsorted=[...D.nutrition.workouts].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const wsorted=[...D.nutrition.workouts].sort((a,b)=>parseDay(b.date)-parseDay(a.date));
   document.getElementById('wolist').innerHTML=wsorted.length?wsorted.map((w,_)=>{
     const orig=D.nutrition.workouts.indexOf(w);
-    const wd=new Date(w.date).toDateString()===today?'Today':new Date(w.date).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+    const wd=parseDay(w.date).toDateString()===today?'Today':parseDay(w.date).toLocaleDateString('en-US',{month:'short',day:'numeric'});
     const totalVol=w.exercises.reduce((s,e)=>s+(e.sets||0)*(e.reps||0)*(e.weight||0),0);
     const waClass='wa-'+w.area;
     const waLabel=w.area.charAt(0).toUpperCase()+w.area.slice(1);
@@ -1162,7 +1172,7 @@ function openForm(type,idx){
   }
   if(type==='meal'){
     document.getElementById('mh-meal').textContent=idx>=0?'Edit Meal':'Log Meal';
-    const today=new Date().toISOString().split('T')[0];
+    const today=todayISO();
     setV('f-mname',item?.name||'');setV('f-mtype',item?.type||'Breakfast');
     setV('f-mcal',item?.cal||'');setV('f-mpro',item?.pro||'');setV('f-mcarb',item?.carb||'');
     setV('f-mfat',item?.fat||'');setV('f-msug',item?.sug||'');setV('f-mdate',item?.date||today);
@@ -1173,7 +1183,7 @@ function openForm(type,idx){
   }
   if(type==='workout'){
     document.getElementById('mh-workout').textContent=idx>=0?'Edit Workout':'Log Workout';
-    const today=new Date().toISOString().split('T')[0];
+    const today=todayISO();
     setV('f-wname',item?.name||'');setV('f-warea',item?.area||'chest');
     setV('f-wdate',item?.date||today);setV('f-wnotes',item?.notes||'');
     tempEx=item?JSON.parse(JSON.stringify(item.exercises)):[];
@@ -1181,7 +1191,7 @@ function openForm(type,idx){
   }
   if(type==='refuel'){
     document.getElementById('mh-refuel').textContent=idx>=0?'Edit Refuel':'Log Refuel';
-    const today=new Date().toISOString().split('T')[0];
+    const today=todayISO();
     setV('f-rdate',item?.date||today);setV('f-rgal',item?.gallons||'');
     setV('f-rcost',item?.cost||'');setV('f-rmiles',item?.miles||'');
     const prev=document.getElementById('refuel-preview');if(prev)prev.style.display='none';
@@ -1348,8 +1358,8 @@ function renderGas(){
   const cpm=allMiles>0?(allCost/allMiles).toFixed(3):0;
   const avgPpg=allGal>0?(allCost/allGal).toFixed(3):0;
 
-  const moCost=g.refuels.filter(r=>{const d=new Date(r.date);return d.getMonth()===thisMonth&&d.getFullYear()===thisYear;}).reduce((s,r)=>s+r.cost,0);
-  const yrCost=g.refuels.filter(r=>new Date(r.date).getFullYear()===thisYear).reduce((s,r)=>s+r.cost,0);
+  const moCost=g.refuels.filter(r=>{const d=parseDay(r.date);return d.getMonth()===thisMonth&&d.getFullYear()===thisYear;}).reduce((s,r)=>s+r.cost,0);
+  const yrCost=g.refuels.filter(r=>parseDay(r.date).getFullYear()===thisYear).reduce((s,r)=>s+r.cost,0);
 
   document.getElementById('gas-sum').innerHTML=`
     <div class="gas-stat"><div class="gas-slbl">Avg MPG</div><div class="gas-sval">${avgMpg||'—'}</div><div class="gas-ssub">miles per gallon</div></div>
@@ -1362,12 +1372,12 @@ function renderGas(){
   const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const spendByMonth={};
   for(let i=5;i>=0;i--){
-    const d=new Date(now);d.setMonth(now.getMonth()-i);
+    const d=new Date(now.getFullYear(),now.getMonth()-i,1);
     const key=d.getFullYear()+'-'+d.getMonth();
     spendByMonth[key]={label:months[d.getMonth()],spend:0};
   }
   g.refuels.forEach(r=>{
-    const d=new Date(r.date);const key=d.getFullYear()+'-'+d.getMonth();
+    const d=parseDay(r.date);const key=d.getFullYear()+'-'+d.getMonth();
     if(spendByMonth[key])spendByMonth[key].spend+=r.cost;
   });
   const spendKeys=Object.keys(spendByMonth);
@@ -1382,22 +1392,22 @@ function renderGas(){
   });
 
   /* MPG per fill-up — last 10 */
-  const recent=[...g.refuels].sort((a,b)=>new Date(a.date)-new Date(b.date)).slice(-10);
+  const recent=[...g.refuels].sort((a,b)=>parseDay(a.date)-parseDay(b.date)).slice(-10);
   if(gasMpgCI){gasMpgCI.destroy();gasMpgCI=null;}
   gasMpgCI=window.Chart&&new Chart(document.getElementById('gasMpgC'),{
     type:'line',
-    data:{labels:recent.map(r=>new Date(r.date).toLocaleDateString('en-US',{month:'short',day:'numeric'})),datasets:[{data:recent.map(r=>r.gallons>0?parseFloat((r.miles/r.gallons).toFixed(1)):0),borderColor:'#1d9e75',backgroundColor:'rgba(29,158,117,.06)',borderWidth:1.5,pointRadius:3,pointBackgroundColor:'#1d9e75',fill:true,tension:.3}]},
+    data:{labels:recent.map(r=>parseDay(r.date).toLocaleDateString('en-US',{month:'short',day:'numeric'})),datasets:[{data:recent.map(r=>r.gallons>0?parseFloat((r.miles/r.gallons).toFixed(1)):0),borderColor:'#1d9e75',backgroundColor:'rgba(29,158,117,.06)',borderWidth:1.5,pointRadius:3,pointBackgroundColor:'#1d9e75',fill:true,tension:.3}]},
     options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.parsed.y+' MPG'}}},scales:{x:{grid:{display:false},ticks:{font:{size:9},color:'#88877f',maxRotation:30}},y:{grid:{color:'rgba(0,0,0,.04)',lineWidth:.5},ticks:{font:{size:9},color:'#88877f',callback:v=>v+' mpg'},beginAtZero:false}}}
   });
 
   /* Refuel log — sorted newest first */
-  const sorted=[...g.refuels].map((r,i)=>({...r,orig:i})).sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const sorted=[...g.refuels].map((r,i)=>({...r,orig:i})).sort((a,b)=>parseDay(b.date)-parseDay(a.date));
   document.getElementById('refuel-log').innerHTML=sorted.length?sorted.map(r=>{
     const mpg=r.gallons>0?(r.miles/r.gallons).toFixed(1):0;
     const ppg=r.gallons>0?(r.cost/r.gallons).toFixed(3):0;
     const mpgColor=mpg>=30?'var(--teal-d)':mpg>=20?'var(--amber)':'var(--coral)';
     const mpgBg=mpg>=30?'var(--teal-l)':mpg>=20?'var(--amber-l)':'var(--coral-l)';
-    const d=new Date(r.date);
+    const d=parseDay(r.date);
     const dlbl=d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'2-digit'});
     return`<div class="refuel-item">
       <span class="refuel-date">${dlbl}</span>
