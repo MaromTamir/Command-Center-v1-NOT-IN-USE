@@ -1,6 +1,7 @@
 const express = require('express');
 const pool = require('../db/pool');
 const auth = require('../middleware/auth');
+const { validateId, requireFields } = require('../middleware/validate');
 
 const router = express.Router();
 router.use(auth);
@@ -14,7 +15,7 @@ router.get('/targets', async (req, res) => {
       'SELECT * FROM nutrition_targets WHERE user_id = $1',
       [req.userId]
     );
-    const t = result.rows[0] || { calories: 2000, protein: 150, carbs: 250, fat: 70, sugar: 40 };
+    const t = result.rows[0] || { calories: 2200, protein: 150, carbs: 250, fat: 70, sugar: 40 };
     res.json({ calories: t.calories, protein: t.protein, carbs: t.carbs, fat: t.fat, sugar: t.sugar });
   } catch (err) {
     console.error(err);
@@ -53,8 +54,8 @@ router.get('/meals', async (req, res) => {
   try {
     const { date } = req.query;
     const query = date
-      ? 'SELECT * FROM meals WHERE user_id = $1 AND date = $2 ORDER BY type'
-      : 'SELECT * FROM meals WHERE user_id = $1 ORDER BY date DESC, type';
+      ? 'SELECT * FROM meals WHERE user_id = $1 AND date = $2 ORDER BY type, created_at'
+      : 'SELECT * FROM meals WHERE user_id = $1 ORDER BY date DESC, type, created_at';
     const params = date ? [req.userId, date] : [req.userId];
     const result = await pool.query(query, params);
     res.json(result.rows.map(toMeal));
@@ -65,13 +66,13 @@ router.get('/meals', async (req, res) => {
 });
 
 // POST /api/nutrition/meals
-router.post('/meals', async (req, res) => {
+router.post('/meals', requireFields('name', 'type', 'date'), async (req, res) => {
   const { name, type, cal, pro, carb, fat, sug, date } = req.body;
   try {
     const result = await pool.query(
       `INSERT INTO meals (user_id, name, type, cal, protein, carbs, fat, sugar, date)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
-      [req.userId, name, type, cal, pro, carb, fat, sug, date]
+      [req.userId, name.trim(), type, cal ?? 0, pro ?? 0, carb ?? 0, fat ?? 0, sug ?? 0, date]
     );
     res.status(201).json(toMeal(result.rows[0]));
   } catch (err) {
@@ -81,13 +82,13 @@ router.post('/meals', async (req, res) => {
 });
 
 // PUT /api/nutrition/meals/:id
-router.put('/meals/:id', async (req, res) => {
+router.put('/meals/:id', validateId, requireFields('name', 'type', 'date'), async (req, res) => {
   const { name, type, cal, pro, carb, fat, sug, date } = req.body;
   try {
     const result = await pool.query(
       `UPDATE meals SET name=$1, type=$2, cal=$3, protein=$4, carbs=$5, fat=$6, sugar=$7, date=$8
        WHERE id=$9 AND user_id=$10 RETURNING *`,
-      [name, type, cal, pro, carb, fat, sug, date, req.params.id, req.userId]
+      [name.trim(), type, cal ?? 0, pro ?? 0, carb ?? 0, fat ?? 0, sug ?? 0, date, req.params.id, req.userId]
     );
     if (!result.rows[0]) return res.status(404).json({ error: 'Not found' });
     res.json(toMeal(result.rows[0]));
@@ -98,7 +99,7 @@ router.put('/meals/:id', async (req, res) => {
 });
 
 // DELETE /api/nutrition/meals/:id
-router.delete('/meals/:id', async (req, res) => {
+router.delete('/meals/:id', validateId, async (req, res) => {
   try {
     await pool.query('DELETE FROM meals WHERE id=$1 AND user_id=$2', [req.params.id, req.userId]);
     res.json({ ok: true });
@@ -131,7 +132,7 @@ router.get('/workouts', async (req, res) => {
 
     const ids = workouts.map(w => w.id);
     const exercises = (await pool.query(
-      'SELECT * FROM workout_exercises WHERE workout_id = ANY($1)',
+      'SELECT * FROM workout_exercises WHERE workout_id = ANY($1) ORDER BY workout_id, sort_order',
       [ids]
     )).rows;
 
@@ -149,22 +150,23 @@ router.get('/workouts', async (req, res) => {
 });
 
 // POST /api/nutrition/workouts
-router.post('/workouts', async (req, res) => {
+router.post('/workouts', requireFields('name', 'area', 'date'), async (req, res) => {
   const { name, area, date, notes, exercises } = req.body;
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
     const wResult = await client.query(
       'INSERT INTO workouts (user_id, name, area, date, notes) VALUES ($1,$2,$3,$4,$5) RETURNING *',
-      [req.userId, name, area, date, notes ?? '']
+      [req.userId, name.trim(), area, date, notes ?? '']
     );
     const workout = wResult.rows[0];
     const savedExercises = [];
     if (Array.isArray(exercises)) {
-      for (const e of exercises) {
+      for (let i = 0; i < exercises.length; i++) {
+        const e = exercises[i];
         const eResult = await client.query(
-          'INSERT INTO workout_exercises (workout_id, name, sets, reps, weight) VALUES ($1,$2,$3,$4,$5) RETURNING *',
-          [workout.id, e.name, e.sets, e.reps, e.weight]
+          'INSERT INTO workout_exercises (workout_id, name, sets, reps, weight, sort_order) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *',
+          [workout.id, e.name, e.sets ?? 1, e.reps ?? 1, e.weight ?? 0, i]
         );
         savedExercises.push(eResult.rows[0]);
       }
@@ -181,14 +183,14 @@ router.post('/workouts', async (req, res) => {
 });
 
 // PUT /api/nutrition/workouts/:id
-router.put('/workouts/:id', async (req, res) => {
+router.put('/workouts/:id', validateId, requireFields('name', 'area', 'date'), async (req, res) => {
   const { name, area, date, notes, exercises } = req.body;
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
     const wResult = await client.query(
       'UPDATE workouts SET name=$1, area=$2, date=$3, notes=$4 WHERE id=$5 AND user_id=$6 RETURNING *',
-      [name, area, date, notes ?? '', req.params.id, req.userId]
+      [name.trim(), area, date, notes ?? '', req.params.id, req.userId]
     );
     if (!wResult.rows[0]) {
       await client.query('ROLLBACK');
@@ -198,10 +200,11 @@ router.put('/workouts/:id', async (req, res) => {
     await client.query('DELETE FROM workout_exercises WHERE workout_id = $1', [workout.id]);
     const savedExercises = [];
     if (Array.isArray(exercises)) {
-      for (const e of exercises) {
+      for (let i = 0; i < exercises.length; i++) {
+        const e = exercises[i];
         const eResult = await client.query(
-          'INSERT INTO workout_exercises (workout_id, name, sets, reps, weight) VALUES ($1,$2,$3,$4,$5) RETURNING *',
-          [workout.id, e.name, e.sets, e.reps, e.weight]
+          'INSERT INTO workout_exercises (workout_id, name, sets, reps, weight, sort_order) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *',
+          [workout.id, e.name, e.sets ?? 1, e.reps ?? 1, e.weight ?? 0, i]
         );
         savedExercises.push(eResult.rows[0]);
       }
@@ -218,7 +221,7 @@ router.put('/workouts/:id', async (req, res) => {
 });
 
 // DELETE /api/nutrition/workouts/:id
-router.delete('/workouts/:id', async (req, res) => {
+router.delete('/workouts/:id', validateId, async (req, res) => {
   try {
     await pool.query('DELETE FROM workouts WHERE id=$1 AND user_id=$2', [req.params.id, req.userId]);
     res.json({ ok: true });

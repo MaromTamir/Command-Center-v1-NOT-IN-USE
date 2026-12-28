@@ -1,18 +1,21 @@
 const express = require('express');
 const pool = require('../db/pool');
 const auth = require('../middleware/auth');
+const { validateId, requireFields } = require('../middleware/validate');
 
 const router = express.Router();
 router.use(auth);
+
+const toProject = p => ({ id: p.id, name: p.name, pct: p.pct, color: p.color });
 
 // GET /api/projects
 router.get('/', async (req, res) => {
   try {
     const result = await pool.query(
-      'SELECT * FROM dashboard_projects WHERE user_id = $1',
+      'SELECT * FROM dashboard_projects WHERE user_id = $1 ORDER BY created_at',
       [req.userId]
     );
-    res.json(result.rows.map(p => ({ id: p.id, name: p.name, pct: p.pct, color: p.color })));
+    res.json(result.rows.map(toProject));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });
@@ -20,15 +23,14 @@ router.get('/', async (req, res) => {
 });
 
 // POST /api/projects
-router.post('/', async (req, res) => {
+router.post('/', requireFields('name'), async (req, res) => {
   const { name, pct, color } = req.body;
   try {
     const result = await pool.query(
       'INSERT INTO dashboard_projects (user_id, name, pct, color) VALUES ($1,$2,$3,$4) RETURNING *',
-      [req.userId, name, pct, color]
+      [req.userId, name.trim(), pct ?? 0, color ?? 'teal']
     );
-    const p = result.rows[0];
-    res.status(201).json({ id: p.id, name: p.name, pct: p.pct, color: p.color });
+    res.status(201).json(toProject(result.rows[0]));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });
@@ -36,16 +38,15 @@ router.post('/', async (req, res) => {
 });
 
 // PUT /api/projects/:id
-router.put('/:id', async (req, res) => {
+router.put('/:id', validateId, requireFields('name'), async (req, res) => {
   const { name, pct, color } = req.body;
   try {
     const result = await pool.query(
       'UPDATE dashboard_projects SET name=$1, pct=$2, color=$3 WHERE id=$4 AND user_id=$5 RETURNING *',
-      [name, pct, color, req.params.id, req.userId]
+      [name.trim(), pct, color, req.params.id, req.userId]
     );
     if (!result.rows[0]) return res.status(404).json({ error: 'Not found' });
-    const p = result.rows[0];
-    res.json({ id: p.id, name: p.name, pct: p.pct, color: p.color });
+    res.json(toProject(result.rows[0]));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });
@@ -53,7 +54,7 @@ router.put('/:id', async (req, res) => {
 });
 
 // DELETE /api/projects/:id
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', validateId, async (req, res) => {
   try {
     await pool.query('DELETE FROM dashboard_projects WHERE id=$1 AND user_id=$2', [req.params.id, req.userId]);
     res.json({ ok: true });

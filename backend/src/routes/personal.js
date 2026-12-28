@@ -1,20 +1,23 @@
 const express = require('express');
 const pool = require('../db/pool');
 const auth = require('../middleware/auth');
+const { validateId, requireFields } = require('../middleware/validate');
 
 const router = express.Router();
 router.use(auth);
 
 // ─── Income ──────────────────────────────────────────────────────────────────
 
+const toIncome = r => ({ id: r.id, name: r.name, amount: Number(r.amount), type: r.type, color: r.color });
+
 // GET /api/personal/income
 router.get('/income', async (req, res) => {
   try {
     const result = await pool.query(
-      'SELECT * FROM income_sources WHERE user_id = $1',
+      'SELECT * FROM income_sources WHERE user_id = $1 ORDER BY created_at',
       [req.userId]
     );
-    res.json(result.rows.map(r => ({ id: r.id, name: r.name, amount: Number(r.amount), type: r.type, color: r.color })));
+    res.json(result.rows.map(toIncome));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });
@@ -22,15 +25,14 @@ router.get('/income', async (req, res) => {
 });
 
 // POST /api/personal/income
-router.post('/income', async (req, res) => {
+router.post('/income', requireFields('name'), async (req, res) => {
   const { name, amount, type, color } = req.body;
   try {
     const result = await pool.query(
       'INSERT INTO income_sources (user_id, name, amount, type, color) VALUES ($1,$2,$3,$4,$5) RETURNING *',
-      [req.userId, name, amount, type, color]
+      [req.userId, name.trim(), amount ?? 0, type ?? 'Other', color ?? 'teal']
     );
-    const r = result.rows[0];
-    res.status(201).json({ id: r.id, name: r.name, amount: Number(r.amount), type: r.type, color: r.color });
+    res.status(201).json(toIncome(result.rows[0]));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });
@@ -38,16 +40,15 @@ router.post('/income', async (req, res) => {
 });
 
 // PUT /api/personal/income/:id
-router.put('/income/:id', async (req, res) => {
+router.put('/income/:id', validateId, requireFields('name'), async (req, res) => {
   const { name, amount, type, color } = req.body;
   try {
     const result = await pool.query(
       'UPDATE income_sources SET name=$1, amount=$2, type=$3, color=$4 WHERE id=$5 AND user_id=$6 RETURNING *',
-      [name, amount, type, color, req.params.id, req.userId]
+      [name.trim(), amount, type, color, req.params.id, req.userId]
     );
     if (!result.rows[0]) return res.status(404).json({ error: 'Not found' });
-    const r = result.rows[0];
-    res.json({ id: r.id, name: r.name, amount: Number(r.amount), type: r.type, color: r.color });
+    res.json(toIncome(result.rows[0]));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });
@@ -55,7 +56,7 @@ router.put('/income/:id', async (req, res) => {
 });
 
 // DELETE /api/personal/income/:id
-router.delete('/income/:id', async (req, res) => {
+router.delete('/income/:id', validateId, async (req, res) => {
   try {
     await pool.query('DELETE FROM income_sources WHERE id=$1 AND user_id=$2', [req.params.id, req.userId]);
     res.json({ ok: true });
@@ -67,14 +68,16 @@ router.delete('/income/:id', async (req, res) => {
 
 // ─── Expenses ────────────────────────────────────────────────────────────────
 
+const toExpense = r => ({ id: r.id, name: r.name, amount: Number(r.amount), cat: r.cat });
+
 // GET /api/personal/expenses
 router.get('/expenses', async (req, res) => {
   try {
     const result = await pool.query(
-      'SELECT * FROM expenses WHERE user_id = $1',
+      'SELECT * FROM expenses WHERE user_id = $1 ORDER BY created_at',
       [req.userId]
     );
-    res.json(result.rows.map(r => ({ id: r.id, name: r.name, amount: Number(r.amount), cat: r.cat })));
+    res.json(result.rows.map(toExpense));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });
@@ -82,15 +85,14 @@ router.get('/expenses', async (req, res) => {
 });
 
 // POST /api/personal/expenses
-router.post('/expenses', async (req, res) => {
+router.post('/expenses', requireFields('name'), async (req, res) => {
   const { name, amount, cat } = req.body;
   try {
     const result = await pool.query(
       'INSERT INTO expenses (user_id, name, amount, cat) VALUES ($1,$2,$3,$4) RETURNING *',
-      [req.userId, name, amount, cat]
+      [req.userId, name.trim(), amount ?? 0, cat ?? 'other']
     );
-    const r = result.rows[0];
-    res.status(201).json({ id: r.id, name: r.name, amount: Number(r.amount), cat: r.cat });
+    res.status(201).json(toExpense(result.rows[0]));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });
@@ -98,16 +100,15 @@ router.post('/expenses', async (req, res) => {
 });
 
 // PUT /api/personal/expenses/:id
-router.put('/expenses/:id', async (req, res) => {
+router.put('/expenses/:id', validateId, requireFields('name'), async (req, res) => {
   const { name, amount, cat } = req.body;
   try {
     const result = await pool.query(
       'UPDATE expenses SET name=$1, amount=$2, cat=$3 WHERE id=$4 AND user_id=$5 RETURNING *',
-      [name, amount, cat, req.params.id, req.userId]
+      [name.trim(), amount, cat, req.params.id, req.userId]
     );
     if (!result.rows[0]) return res.status(404).json({ error: 'Not found' });
-    const r = result.rows[0];
-    res.json({ id: r.id, name: r.name, amount: Number(r.amount), cat: r.cat });
+    res.json(toExpense(result.rows[0]));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });
@@ -115,7 +116,7 @@ router.put('/expenses/:id', async (req, res) => {
 });
 
 // DELETE /api/personal/expenses/:id
-router.delete('/expenses/:id', async (req, res) => {
+router.delete('/expenses/:id', validateId, async (req, res) => {
   try {
     await pool.query('DELETE FROM expenses WHERE id=$1 AND user_id=$2', [req.params.id, req.userId]);
     res.json({ ok: true });
@@ -127,17 +128,19 @@ router.delete('/expenses/:id', async (req, res) => {
 
 // ─── Investments ─────────────────────────────────────────────────────────────
 
+const toInvestment = r => ({
+  id: r.id, ticker: r.ticker, name: r.name,
+  value: Number(r.value), cost: Number(r.cost), color: r.color,
+});
+
 // GET /api/personal/investments
 router.get('/investments', async (req, res) => {
   try {
     const result = await pool.query(
-      'SELECT * FROM investments WHERE user_id = $1',
+      'SELECT * FROM investments WHERE user_id = $1 ORDER BY created_at',
       [req.userId]
     );
-    res.json(result.rows.map(r => ({
-      id: r.id, ticker: r.ticker, name: r.name,
-      value: Number(r.value), cost: Number(r.cost), color: r.color,
-    })));
+    res.json(result.rows.map(toInvestment));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });
@@ -145,15 +148,14 @@ router.get('/investments', async (req, res) => {
 });
 
 // POST /api/personal/investments
-router.post('/investments', async (req, res) => {
+router.post('/investments', requireFields('name', 'ticker'), async (req, res) => {
   const { ticker, name, value, cost, color } = req.body;
   try {
     const result = await pool.query(
       'INSERT INTO investments (user_id, ticker, name, value, cost, color) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *',
-      [req.userId, ticker, name, value, cost, color]
+      [req.userId, ticker.trim(), name.trim(), value ?? 0, cost ?? 0, color ?? 'teal']
     );
-    const r = result.rows[0];
-    res.status(201).json({ id: r.id, ticker: r.ticker, name: r.name, value: Number(r.value), cost: Number(r.cost), color: r.color });
+    res.status(201).json(toInvestment(result.rows[0]));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });
@@ -161,16 +163,15 @@ router.post('/investments', async (req, res) => {
 });
 
 // PUT /api/personal/investments/:id
-router.put('/investments/:id', async (req, res) => {
+router.put('/investments/:id', validateId, requireFields('name', 'ticker'), async (req, res) => {
   const { ticker, name, value, cost, color } = req.body;
   try {
     const result = await pool.query(
       'UPDATE investments SET ticker=$1, name=$2, value=$3, cost=$4, color=$5 WHERE id=$6 AND user_id=$7 RETURNING *',
-      [ticker, name, value, cost, color, req.params.id, req.userId]
+      [ticker.trim(), name.trim(), value, cost, color, req.params.id, req.userId]
     );
     if (!result.rows[0]) return res.status(404).json({ error: 'Not found' });
-    const r = result.rows[0];
-    res.json({ id: r.id, ticker: r.ticker, name: r.name, value: Number(r.value), cost: Number(r.cost), color: r.color });
+    res.json(toInvestment(result.rows[0]));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });
@@ -178,7 +179,7 @@ router.put('/investments/:id', async (req, res) => {
 });
 
 // DELETE /api/personal/investments/:id
-router.delete('/investments/:id', async (req, res) => {
+router.delete('/investments/:id', validateId, async (req, res) => {
   try {
     await pool.query('DELETE FROM investments WHERE id=$1 AND user_id=$2', [req.params.id, req.userId]);
     res.json({ ok: true });
